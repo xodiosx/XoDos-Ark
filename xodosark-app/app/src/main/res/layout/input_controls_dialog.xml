@@ -4,9 +4,7 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:textColor="#FFFFFF" 
-        android:buttonTint="#FFFFFF"
-    android:background="#000000"> 
+    android:background="#000000">
 
     <LinearLayout
         android:layout_width="wrap_content"
@@ -14,18 +12,15 @@
         android:layout_marginBottom="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:textColor="#FFFFFF" 
-        android:buttonTint="#FFFFFF"
         android:background="#000000">
 
         <Spinner
-    android:id="@+id/SProfile"
-    style="@style/ComboBox"
-    android:layout_width="300dp"
-    android:backgroundTint="#663AF7"
-    android:popupBackground="#8D30FF"
-    android:textColor="#FFFFFF" 
-        android:buttonTint="#FFFFFF" /> 
+            android:id="@+id/SProfile"
+            style="@style/ComboBox"
+            android:layout_width="300dp"
+            android:backgroundTint="#663AF7"
+            android:popupBackground="#8D30FF"
+            android:theme="@style/WhiteTextSpinner" />
 
         <ImageView
             android:id="@+id/BTSettings"
@@ -33,7 +28,7 @@
             android:layout_height="28dp"
             android:layout_marginLeft="8dp"
             android:src="@drawable/icon_settings"
-            app:tint="#FFFFFF"/> 
+            app:tint="#FFFFFF"/>
     </LinearLayout>
 
     <CheckBox
@@ -42,9 +37,8 @@
         android:layout_height="wrap_content"
         android:checked="true"
         android:text="@string/show_touchscreen_controls"
-        android:textColor="#FFFFFF" 
-        android:buttonTint="#FFFFFF"
-        android:background="#000000"/> 
+        android:textColor="#FFFFFF"
+        android:buttonTint="#FFFFFF"/>
 
     <CheckBox
         android:id="@+id/CBTouchScreen"
@@ -53,8 +47,7 @@
         android:checked="false"
         android:text="@string/enable_touch_screen"
         android:textColor="#FFFFFF"
-        android:buttonTint="#FFFFFF"
-        android:background="#000000"/>
+        android:buttonTint="#FFFFFF"/>
 
     <CheckBox
         android:id="@+id/CBLockCursor"
@@ -62,6 +55,5 @@
         android:layout_height="wrap_content"
         android:text="@string/lock_cursor"
         android:textColor="#FFFFFF"
-        android:buttonTint="#FFFFFF"
-        android:background="#000000"/>
+        android:buttonTint="#FFFFFF"/>
 </LinearLayout>

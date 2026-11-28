@@ -230,8 +230,20 @@ public void showInputControlsDialog() {
             if (p == inputControlsView.getProfile()) selected = i + 1;
             items.add(p.getName());
         }
-        sProfile.setAdapter(new android.widget.ArrayAdapter<>(
-                activity, android.R.layout.simple_spinner_dropdown_item, items));
+       // sProfile.setAdapter(new android.widget.ArrayAdapter<>(
+       //         activity, android.R.layout.simple_spinner_dropdown_item, items));
+       
+       
+android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
+        sProfile.getContext(), 
+        android.R.layout.simple_spinner_item, 
+        items);
+      
+adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+
+sProfile.setAdapter(adapter);
+       
+       
         sProfile.setSelection(selected);
     };
     loadProfileSpinner.run();
@@ -451,7 +463,9 @@ public void showInputControlsDialog() {
                 w, ViewGroup.LayoutParams.MATCH_PARENT);
         lp.gravity = GravityCompat.START;
         drawerPanel.setLayoutParams(lp);
-        drawerPanel.setBackgroundColor(Color.WHITE);
+        android.util.TypedValue typedValue = new android.util.TypedValue();
+activity.getTheme().resolveAttribute(android.R.attr.colorBackground, typedValue, true);
+drawerPanel.setBackgroundColor(typedValue.data);
         drawerPanel.setId(View.generateViewId());
         drawerLayout.addView(drawerPanel);
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Backgrounds -->
+    <color name="window_background_color">#121212</color>
+    <color name="background_material_light">#121212</color>
+    <color name="design_default_color_background">#121212</color>
+    <color name="design_default_color_surface">#1E1E1E</color>
+    <color name="cardview_light_background">#1E1E1E</color>
+    <color name="cardview_dark_background">#1E1E1E</color>
+
+    <!-- Fix your custom "whites" and "greys" for dark mode -->
+    <color name="white">#FFFFFF</color>
+    <color name="colorWhite">#FFFFFF</color>
+    <color name="colorblack">#000000</color>
+    <color name="material_grey_50">#121212</color>
+    <color name="grey_200">#1E1E1E</color>
+    <color name="grey_400">#424242</color>
+
+    <!-- Text Colors -->
+    <color name="primary_text_default_material_light">#E0E0E0</color>
+    <color name="secondary_text_default_material_light">#B0B0B0</color>
+    <color name="bright_foreground_material_light">#FFFFFF</color>
+    
+    <!-- Preference/Drawer specific fixes -->
+    <color name="preference_fallback_accent_color">#03DAC6</color>
+    <color name="colorAccent">#03DAC6</color>
+</resources>

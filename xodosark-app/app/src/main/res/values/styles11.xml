@@ -1,5 +1,10 @@
 <resources>
 <!-- In res/values/styles.xml -->
+<style name="WhiteTextSpinner">
+    <item name="android:textColorPrimary">#FFFFFF</item>
+    <item name="android:textColor">#FFFFFF</item>
+    <item name="android:textColorHint">#FFFFFF</item>
+</style>
 <style name="Theme.FullScreenDialog" parent="Theme.AppCompat.Light.NoActionBar">
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowFullscreen">true</item>
