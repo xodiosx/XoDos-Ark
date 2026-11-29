@@ -643,6 +643,94 @@ private fun writeXodosEnvScript(context: Context) {
 }
 
 /**
+ * Maintains filesDir/home/.bashrc for the NATIVE shell, on every refresh:
+ *   1. Creates the file if it does not exist.
+ *   2. Removes the "    . /data/data/app.xodos2/files/usr/opt/drv" line (idempotent).
+ *   3. Ensures the NATIVE block exists exactly once, inserted right after
+ *      "export DISPLAY=:0" if that line is present, else appended at EOF.
+ *
+ * Safe to call on every app launch — running twice produces no change.
+ */
+private fun cleanNativeBashrc(context: Context) {
+    val homeDir = File(context.filesDir, "home").apply { mkdirs() }
+    val bashrc  = File(homeDir, ".bashrc")
+
+    // ── 0. Create the file if it's missing ────────────────────────────
+    if (!bashrc.isFile) {
+        try {
+            bashrc.writeText("")          // empty file — fallback below appends the block
+            Log.i("NativeInstall", "cleanNativeBashrc: created ${bashrc.absolutePath}")
+        } catch (e: Exception) {
+            Log.e("NativeInstall", "cleanNativeBashrc: cannot create $bashrc", e)
+            return
+        }
+    }
+
+    // ── 1. Remove the drv source line (idempotent — no-op if absent) ──
+    val removeExpr = """\|^    \. /data/data/app\.xodos2/files/usr/opt/drv${'$'}|d"""
+    runSed("remove drv", "-i", removeExpr, bashrc.absolutePath)
+
+    // ── 2. Already has the block? Nothing to do. ─────────────────────
+    if (grepSubstring(bashrc, "if [  -e /.rootfs_type ] ")) {
+        Log.d("NativeInstall", "cleanNativeBashrc: NATIVE block already present")
+        return
+    }
+
+    // ── 3. Preferred path: insert after the first `export DISPLAY=:0` ─
+    if (grepExactLine(bashrc, "export DISPLAY=:0")) {
+        val insertExpr =
+            """0,/^export DISPLAY=:0${'$'}/s|^export DISPLAY=:0${'$'}|export DISPLAY=:0\nif [  -e /.rootfs_type ] \&\& [  -e /.xodos2_rootfs_ok ]; then\n    export NATIVE=0\nfi|"""
+        runSed("insert NATIVE", "-i", insertExpr, bashrc.absolutePath)
+    }
+
+    // ── 4. Fallback: append if sed didn't (or no DISPLAY line) ────────
+    if (!grepSubstring(bashrc, "export NATIVE=0")) {
+        try {
+            val existing = bashrc.readText()
+            val sep = when {
+                existing.isEmpty()        -> ""
+                existing.endsWith("\n")   -> ""
+                else                      -> "\n"
+            }
+            bashrc.appendText(
+                "${sep}if [  -e /.rootfs_type ] && [  -e /.xodos2_rootfs_ok ]; then\n" +
+                "    export NATIVE=0\n" +
+                "fi\n"
+            )
+            Log.i("NativeInstall", "cleanNativeBashrc: appended NATIVE block to ${bashrc.absolutePath}")
+        } catch (e: Exception) {
+            Log.e("NativeInstall", "cleanNativeBashrc: append failed", e)
+        }
+    }
+}
+
+/** `sed` with a fixed arg list — no shell, so no quoting issues. */
+private fun runSed(tag: String, vararg args: String) {
+    try {
+        val p = ProcessBuilder(listOf("sed") + args)
+            .redirectErrorStream(true).start()
+        val out = p.inputStream.bufferedReader().use { it.readText() }
+        val code = p.waitFor()
+        if (code != 0) Log.e("NativeInstall", "sed [$tag] failed ($code): $out")
+        else           Log.d("NativeInstall", "sed [$tag] ok")
+    } catch (e: Exception) {
+        Log.e("NativeInstall", "sed [$tag] exception", e)
+    }
+}
+
+/** True if `needle` appears anywhere in the file (substring match). */
+private fun grepSubstring(file: File, needle: String): Boolean = try {
+    ProcessBuilder("grep", "-qF", needle, file.absolutePath)
+        .start().waitFor() == 0
+} catch (e: Exception) { false }
+
+/** True if `line` appears as a whole line (`grep -qxF`). */
+private fun grepExactLine(file: File, line: String): Boolean = try {
+    ProcessBuilder("grep", "-qxF", line, file.absolutePath)
+        .start().waitFor() == 0
+} catch (e: Exception) { false }
+
+/**
  * Writes $PREFIX/bin/xrun — the native-environment counterpart to the
  * PRoot bridge at assets/usr/bin/xrun.
  *
@@ -706,7 +794,9 @@ private fun writeNativeEnvironmentHook(context: Context) {
         # Only define in the native env; inside a distro rootfs this file
         # is never sourced. Guarded anyway in case the user sources it manually.
         if [ ! -e /.rootfs_type ] && [ ! -e /.xodos2_rootfs_ok ]; then
-            xrun() { "${'$'}@"; }
+           # xrun() { "${'$'}@"; }
+           export NATIVE=1
+            
         fi
         """.trimIndent() + "\n"
     )
@@ -1406,7 +1496,8 @@ private fun refreshNativeBinariesAndAssets(context: Context) {
     writeXodosEnvScript(context) 
     writeNativeEnvironmentHook(context)
     writeNativeAptRepos(context)  
-    writeNativeXrunShim(context)   
+    writeNativeXrunShim(context)
+    cleanNativeBashrc(context)   
 
     // 2. Refresh assets + env into every container that already has a rootfs.
     val assetDirsToRefresh = listOf("usr/bin")
@@ -1937,7 +2028,6 @@ suspend fun extractBootstrapFromAssets(
         false
     }
 }
-    
     
         
 }

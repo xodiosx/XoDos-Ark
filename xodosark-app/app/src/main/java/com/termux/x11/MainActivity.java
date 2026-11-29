@@ -345,13 +345,21 @@ private static void notifyX11ConnectionListener(boolean connected) {
         return null;
     }
 
-
 @Override
 public boolean dispatchKeyEvent(KeyEvent event) {
+    if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+        if (event.getAction() == KeyEvent.ACTION_UP && controls != null && controls.onBackPressed()) {
+            return true;
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            return true;
+        }
+    }
     boolean handled = super.dispatchKeyEvent(event);
     if (controls != null && controls.dispatchGamepadKeyEvent(event)) handled = true;
     return handled;
 }
+
 
 @Override
 public boolean dispatchGenericMotionEvent(MotionEvent ev) {
@@ -477,6 +485,18 @@ X11Runtime.ensureX11ServerProcessStarted(this);
         controls.attach(savedInstanceState);
         this.inputControlsView = controls.getInputControlsView();
         this.winHandler = controls.getWinHandler();
+        
+                getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (controls != null && controls.onBackPressed()) {
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
         
 
         if (SDK_INT >= VERSION_CODES.TIRAMISU
