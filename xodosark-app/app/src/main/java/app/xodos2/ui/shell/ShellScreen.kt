@@ -592,7 +592,9 @@ fun ShellScreen(
                 rootLayout = root,
             )
             root.tag = cache
-            root.setTag(R.id.xodos2_shell_controller, controller)
+            root.setTag(R.id.xodos2_renderer_session_epoch, rendererSessionResetEpoch)
+            
+          //  root.setTag(R.id.xodos2_shell_controller, controller)
             x11CacheRef.value = cache
 
             root.onBeforeDetach = {
@@ -1245,15 +1247,19 @@ private class ShellSessionController(
             attachedId = -1
             return
         }
-        runCatching { PtyOutputRelay.unbind() }
+                runCatching { PtyOutputRelay.unbind() }
         runCatching { terminalView.attachSession(s) }
         runCatching { PtyOutputRelay.bind(s, terminalView) }
         terminalView.post {
             if (terminalView.isSafelyAttached()) {
-                runCatching { terminalView.updateSize() }
+                runCatching {
+                    terminalView.updateSize()
+                    terminalView.onScreenUpdated()
+                    terminalView.invalidate()
+                }
             }
         }
-    }
+}
 
     fun pruneSessionsExcept(keep: Set<Int>) {
         val removed = sessions.keys.filter { it !in keep }

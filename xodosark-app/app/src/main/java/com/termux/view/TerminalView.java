@@ -239,21 +239,24 @@ public final class TerminalView extends View {
      *
      * @param session The {@link DisplayableTermSession} this view will be displaying.
      */
-    public boolean attachSession(DisplayableTermSession session) {
+        public boolean attachSession(DisplayableTermSession session) {
         if (session == mTermSession) return false;
         mTopRow = 0;
 
         mTermSession = session;
-        mEmulator = null;
+        mEmulator = session != null ? session.getEmulator() : null;
         mCombiningAccent = 0;
 
         updateSize();
+        invalidate();
 
         // Wait with enabling the scrollbar until we have a terminal to get scroll position from.
         setVerticalScrollBarEnabled(true);
 
         return true;
     }
+
+
 
 @Override
     public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
@@ -896,10 +899,11 @@ public boolean isOpaque() {
     }
 
     /** Check if the terminal size in rows and columns should be updated. */
-    public void updateSize() {
-        int viewWidth = getWidth();
-        int viewHeight = getHeight();
-        if (viewWidth == 0 || viewHeight == 0 || mTermSession == null) return;
+public void updateSize() {
+    int viewWidth = getWidth();
+    int viewHeight = getHeight();
+    if (viewWidth < 100 || viewHeight < 100 || mTermSession == null) return;
+
 
         // Set to 80 and 24 if you want to enable vttest.
         int newColumns = Math.max(4, (int) (viewWidth / mRenderer.mFontWidth));
