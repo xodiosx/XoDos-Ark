@@ -42,7 +42,9 @@ object LogcatLogger {
     @Volatile
     private var running = false
 
-    private var logcatProcess: Process? = null
+    // NOTE: must be java.lang.Process, not android.os.Process (which is
+    // imported above for Process.myPid()).
+    private var logcatProcess: java.lang.Process? = null
     private var writer: FileWriter? = null
 
     fun start(context: Context) {
@@ -81,11 +83,10 @@ object LogcatLogger {
                     arrayOf("logcat", "-v", "time", "-T", timestamp)
                 }
 
-                logcatProcess = Runtime.getRuntime().exec(cmd)
+                val proc = Runtime.getRuntime().exec(cmd)
+                logcatProcess = proc
 
-                val reader = BufferedReader(
-                    InputStreamReader(logcatProcess!!.inputStream)
-                )
+                val reader = BufferedReader(InputStreamReader(proc.inputStream))
 
                 // Fallback filter (API < 24 only): logcat formats each line as
                 //   MM-DD HH:MM:SS.mmm P/Tag(   pid): message
