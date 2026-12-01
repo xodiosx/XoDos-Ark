@@ -1,5 +1,6 @@
 package com.termux.x11;
 
+
 import app.xodos2.R;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -95,7 +96,7 @@ private Runnable editInputControlsCallback;
     /* ============================================================
      * LIFECYCLE
      * ============================================================ */
-        public void attach(Bundle savedInstanceState) {
+            public void attach(Bundle savedInstanceState) {
         setupInputControls();
         setupWinHandler();
         setupDrawer();
@@ -126,7 +127,7 @@ private Runnable editInputControlsCallback;
     /* ============================================================
      * WIN HANDLER
      * ============================================================ */
-        private void setupWinHandler() {
+             private void setupWinHandler() {
         LorieView lv = activity.getLorieView();
         if (lv == null) return;
         winHandler = new WinHandler(activity);
@@ -138,6 +139,7 @@ private Runnable editInputControlsCallback;
             try { winHandler.start(); } catch (Exception e) { Log.e(TAG, "winHandler.start", e); }
         });
     }
+
 
 
     public boolean isWineRunning() {
@@ -350,14 +352,19 @@ sProfile.setAdapter(adapter);
      * to LorieView's onKeyListener (i.e. the X11 client). We only ADD WinHandler
      * and overlay-input-controls routing on top.
      */
-    public boolean dispatchGamepadKeyEvent(KeyEvent e) {
+        public boolean dispatchGamepadKeyEvent(KeyEvent e) {
         if (e.getDevice() == null || isIgnoredDevice(e.getDevice()) || !isGamepadConnected())
             return false;
         boolean handled = false;
         try {
-            if (isWineRunning() && winHandler != null) { winHandler.onKeyEvent(e); handled = true; }
+            if (isWineRunning() && winHandler != null) {
+                winHandler.onKeyEvent(e);
+                handled = true;
+            }
         } catch (Throwable ignored) {}
-        if (inputControlsView != null && inputControlsView.dispatchKeyEvent(e)) handled = true;
+        if (inputControlsView != null && inputControlsView.dispatchKeyEvent(e)) {
+            handled = true;
+        }
         return handled;
     }
 
@@ -368,12 +375,18 @@ sProfile.setAdapter(adapter);
             return false;
         boolean handled = false;
         try {
-            if (isWineRunning() && winHandler != null) { winHandler.onGenericMotionEvent(e); handled = true; }
+            if (isWineRunning() && winHandler != null) {
+                winHandler.onGenericMotionEvent(e);
+                handled = true;
+            }
         } catch (Throwable ignored) {}
-        if (inputControlsView != null && inputControlsView.dispatchGenericMotionEvent(e)) handled = true;
+        if (inputControlsView != null && inputControlsView.dispatchGenericMotionEvent(e)) {
+            handled = true;
+        }
         return handled;
     }
 
+  
     /** Called BEFORE super.dispatchTouchEvent() so overlay can swallow touches. */
     public boolean dispatchTouch(MotionEvent ev) {
         if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.START)) return false;

@@ -474,6 +474,11 @@ X11Runtime.ensureX11ServerProcessStarted(this);
         if (pendingConnection != null)
             connectToService(pendingConnection);
 
+controls = new Controls(this);
+        controls.attach(savedInstanceState);
+        this.inputControlsView = controls.getInputControlsView();
+        this.winHandler = controls.getWinHandler();
+        
         if (tryConnect()) {
             final View content = findViewById(android.R.id.content);
             content.getViewTreeObserver().addOnPreDrawListener(mOnPredrawListener);
@@ -485,10 +490,7 @@ X11Runtime.ensureX11ServerProcessStarted(this);
 
         initStylusAuxButtons();
         initMouseAuxButtons();
-                controls = new Controls(this);
-        controls.attach(savedInstanceState);
-        this.inputControlsView = controls.getInputControlsView();
-        this.winHandler = controls.getWinHandler();
+                
         
                 getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
@@ -1006,9 +1008,9 @@ X11Runtime.INSTANCE.setLorieInputRouteTopVisible(false);
     public void onPause() {
   //   if (controls != null) controls.onPause(); super.onPause(); 
      X11Runtime.INSTANCE.setLorieInputRouteTopVisible(false);
-//    if (!isInPictureInPictureMode()) {
+    if (!isInPictureInPictureMode()) {
 //    finish();
-//   }
+  }
         
                 if (redirected) {
             super.onPause();
