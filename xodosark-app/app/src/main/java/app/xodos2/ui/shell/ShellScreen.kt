@@ -28,7 +28,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.res.stringResource
+
 
 private val DEFAULT_EXTRA_KEYS_JSON = """
 [
@@ -387,6 +390,13 @@ fun ShellScreen(
 
     remember(activeContainerId) {
         TermuxPropertiesLoader.seedNativeDefault(context)
+    }
+
+    LaunchedEffect(activeSessionId, rendererSessionResetEpoch) {
+        val cache = x11CacheRef.value ?: return@LaunchedEffect
+        if (cache.isDetached) return@LaunchedEffect
+        cache.controller.pruneSessionsExcept(terminalSessionIds.toSet())
+        cache.controller.attachSessionIfNeeded(activeSessionId)
     }
 
     AndroidView(
@@ -1239,27 +1249,43 @@ private class ShellSessionController(
     }
 
     fun attachSessionIfNeeded(id: Int) {
-        if (id == attachedId) return
-        if (!terminalView.isSafelyAttached()) return
-        attachedId = id
-        val s = runCatching { sessionFor(id) }.getOrElse {
-            Log.w(TAG, "sessionFor($id) failed", it)
-            attachedId = -1
-            return
-        }
-                runCatching { PtyOutputRelay.unbind() }
-        runCatching { terminalView.attachSession(s) }
-        runCatching { PtyOutputRelay.bind(s, terminalView) }
-        terminalView.post {
+        if (id == attachedId && terminalView.currentSession != null) return
+
+        val performAttach = {
             if (terminalView.isSafelyAttached()) {
-                runCatching {
-                    terminalView.updateSize()
-                    terminalView.onScreenUpdated()
+                attachedId = id
+                val s = runCatching { sessionFor(id) }.getOrElse {
+                    Log.w(TAG, "sessionFor($id) failed", it)
+                    attachedId = -1
+                    null
+                }
+                if (s != null) {
+                    runCatching { PtyOutputRelay.unbind() }
+                    runCatching { terminalView.attachSession(s) }
+                    runCatching { PtyOutputRelay.bind(s, terminalView) }
+                    runCatching { terminalView.updateSize() }
+                    runCatching { terminalView.onScreenUpdated() }
                     terminalView.invalidate()
                 }
             }
         }
-}
+
+        if (terminalView.isSafelyAttached() && terminalView.width > 0 && terminalView.height > 0) {
+            performAttach()
+        } else {
+            terminalView.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    v: View, left: Int, top: Int, right: Int, bottom: Int,
+                    oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int
+                ) {
+                    if (v.width > 0 && v.height > 0) {
+                        v.removeOnLayoutChangeListener(this)
+                        v.post { performAttach() }
+                    }
+                }
+            })
+        }
+    }
 
     fun pruneSessionsExcept(keep: Set<Int>) {
         val removed = sessions.keys.filter { it !in keep }
