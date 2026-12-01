@@ -255,7 +255,10 @@ public boolean isControllerRegistered(int deviceId) {
             case RequestCodes.GET_GAMEPAD: {
                 boolean isXInput = receiveData.get() == 1;
                 boolean notify = receiveData.get() == 1;
-                final ControlsProfile profile = activity.getInputControlsView().getProfile();
+                // In GET_GAMEPAD, GET_GAMEPAD_STATE, and sendGamepadState():
+InputControlsView icv = activity.getInputControlsView();
+final ControlsProfile profile = icv != null ? icv.getProfile() : null;
+
                 boolean useVirtualGamepad = profile != null && profile.isVirtualGamepad();
 
                 if (!useVirtualGamepad && (currentController == null || !currentController.isConnected())) {
@@ -288,7 +291,10 @@ public boolean isControllerRegistered(int deviceId) {
             }
             case RequestCodes.GET_GAMEPAD_STATE: {
                 int gamepadId = receiveData.getInt();
-                final ControlsProfile profile = activity.getInputControlsView().getProfile();
+                // In GET_GAMEPAD, GET_GAMEPAD_STATE, and sendGamepadState():
+InputControlsView icv = activity.getInputControlsView();
+final ControlsProfile profile = icv != null ? icv.getProfile() : null;
+
                 boolean useVirtualGamepad = profile != null && profile.isVirtualGamepad();
                 final boolean enabled = currentController != null || useVirtualGamepad;
 
@@ -347,14 +353,20 @@ public boolean isControllerRegistered(int deviceId) {
                 socket.setReuseAddress(true);
                 socket.bind(new InetSocketAddress((InetAddress)null, SERVER_PORT));
 
-                while (running) {
-                    socket.receive(receivePacket);
-                    synchronized (actions) {
-                        receiveData.rewind();
-                        byte requestCode = receiveData.get();
-                        handleRequest(requestCode, receivePacket.getPort());
+                                while (running) {
+                    try {
+                        socket.receive(receivePacket);
+                        synchronized (actions) {
+                            receiveData.rewind();
+                            byte requestCode = receiveData.get();
+                            handleRequest(requestCode, receivePacket.getPort());
+                        }
+                    } catch (Exception e) {
+                        if (!running) break;
+                        Log.e("WinHandler", "UDP receive error", e);
                     }
                 }
+
             }
             catch (IOException e) {}
         });
@@ -363,7 +375,10 @@ public boolean isControllerRegistered(int deviceId) {
     public void sendGamepadState() {
         Log.d("sendGamepadState","port:"+initReceived);
         if (!initReceived || gamepadClients.isEmpty()) return;
-        final ControlsProfile profile = activity.getInputControlsView().getProfile();
+        // In GET_GAMEPAD, GET_GAMEPAD_STATE, and sendGamepadState():
+InputControlsView icv = activity.getInputControlsView();
+final ControlsProfile profile = icv != null ? icv.getProfile() : null;
+
         final boolean useVirtualGamepad = profile != null && profile.isVirtualGamepad();
         final boolean enabled = currentController != null || useVirtualGamepad;
 

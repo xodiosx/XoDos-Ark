@@ -95,14 +95,15 @@ private Runnable editInputControlsCallback;
     /* ============================================================
      * LIFECYCLE
      * ============================================================ */
-    public void attach(Bundle savedInstanceState) {
-        setupWinHandler();
+        public void attach(Bundle savedInstanceState) {
         setupInputControls();
+        setupWinHandler();
         setupDrawer();
         watchHudPreference();
         startHudIfEnabled();
         checkConnectedControllers();
     }
+
 
     public void detach() {
         try { if (winHandler != null) winHandler.stop(); } catch (Exception ignored) {}
@@ -125,16 +126,19 @@ private Runnable editInputControlsCallback;
     /* ============================================================
      * WIN HANDLER
      * ============================================================ */
-    private void setupWinHandler() {
+        private void setupWinHandler() {
         LorieView lv = activity.getLorieView();
         if (lv == null) return;
         winHandler = new WinHandler(activity);
+        activity.winHandler = winHandler;
+        activity.inputControlsView = inputControlsView;
         try { lv.setWinHandler(winHandler); }
         catch (Throwable t) { Log.w(TAG, "LorieView.setWinHandler missing — add it from your fork"); }
         Executors.newSingleThreadExecutor().execute(() -> {
             try { winHandler.start(); } catch (Exception e) { Log.e(TAG, "winHandler.start", e); }
         });
     }
+
 
     public boolean isWineRunning() {
         try { return Runtime.getRuntime().exec("pgrep -f winhandler.exe").waitFor() == 0; }
@@ -166,10 +170,11 @@ private Runnable editInputControlsCallback;
 
         inputControlsManager = new InputControlsManager(activity);
 
-        String shortcutPath = activity.getIntent().getStringExtra("shortcut_path");
+      /*  String shortcutPath = activity.getIntent().getStringExtra("shortcut_path");
         container = new Container(0);
         if (shortcutPath != null && !shortcutPath.isEmpty())
             shortcut = new Shortcut(container, new File(shortcutPath));
+ */
     }
 
     public InputControlsView getInputControlsView() { return inputControlsView; }

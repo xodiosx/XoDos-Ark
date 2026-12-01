@@ -355,10 +355,20 @@ public boolean dispatchKeyEvent(KeyEvent event) {
             return true;
         }
     }
-    boolean handled = super.dispatchKeyEvent(event);
-    if (controls != null && controls.dispatchGamepadKeyEvent(event)) handled = true;
-    return handled;
+    if (controls != null && controls.dispatchGamepadKeyEvent(event)) {
+        return true;
+    }
+    return super.dispatchKeyEvent(event);
 }
+
+@Override
+public boolean dispatchGenericMotionEvent(MotionEvent ev) {
+    if (controls != null && controls.dispatchGamepadMotionEvent(ev)) {
+        return true;
+    }
+    return super.dispatchGenericMotionEvent(ev);
+}
+
 
 
 @Override
@@ -1000,13 +1010,11 @@ X11Runtime.INSTANCE.setLorieInputRouteTopVisible(false);
 
     @Override
     public void onPause() {
-     if (controls != null) controls.onPause(); super.onPause(); 
+  //   if (controls != null) controls.onPause(); super.onPause(); 
      X11Runtime.INSTANCE.setLorieInputRouteTopVisible(false);
-    if (!isInPictureInPictureMode()) {
-    finish();
-
- 
-    }
+//    if (!isInPictureInPictureMode()) {
+//    finish();
+//   }
         
                 if (redirected) {
             super.onPause();
