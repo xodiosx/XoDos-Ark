@@ -4,6 +4,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 
+import com.termux.x11.controller.widget.InputControlsView;
 
 import com.termux.x11.MainActivity;
 import com.termux.x11.controller.core.StringUtils;

@@ -371,12 +371,6 @@ public boolean dispatchGenericMotionEvent(MotionEvent ev) {
 
 
 
-@Override
-public boolean dispatchGenericMotionEvent(MotionEvent ev) {
-    boolean handled = super.dispatchGenericMotionEvent(ev);
-    if (controls != null && controls.dispatchGamepadMotionEvent(ev)) handled = true;
-    return handled;
-}
 
 @Override
 public boolean dispatchTouchEvent(MotionEvent ev) {
