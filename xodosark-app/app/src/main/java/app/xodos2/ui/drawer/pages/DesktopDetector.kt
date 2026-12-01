@@ -303,7 +303,14 @@ xfce4-session
             export QT_QPA_PLATFORM='wayland'
             export XDG_SESSION_TYPE='wayland'
         fi
-             
+         
+          # Disable unsupported Linux sandboxes in 
+export GLYCIN_DISABLE_SANDBOX=i-know-the-risks
+export MOZ_FAKE_NO_SANDBOX=1
+export QTWEBENGINE_DISABLE_SANDBOX=1
+export ELECTRON_DISABLE_SANDBOX=1
+
+          
         export DISPLAY=:0
         export PULSE_SERVER=127.0.0.1
         
@@ -402,7 +409,12 @@ xfce4-session
             export PULSE_SERVER=127.0.0.1
             export XDG_RUNTIME_DIR="$prefix/tmp"
             export TMPDIR="$prefix/tmp"
-            export MOZ_FAKE_NO_SANDBOX=1
+            
+              # Disable unsupported Linux sandboxes in 
+export GLYCIN_DISABLE_SANDBOX=i-know-the-risks
+export MOZ_FAKE_NO_SANDBOX=1
+export QTWEBENGINE_DISABLE_SANDBOX=1
+export ELECTRON_DISABLE_SANDBOX=1
 
             mkdir -p "$home" "$prefix/tmp"
 
