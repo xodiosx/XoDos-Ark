@@ -37,8 +37,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
 
-import com.termux.x11.controller.container.Container;
-import com.termux.x11.controller.container.Shortcut;
+
 import com.termux.x11.controller.inputcontrols.ControlsProfile;
 import com.termux.x11.controller.inputcontrols.InputControlsManager;
 import com.termux.x11.controller.widget.InputControlsView;
@@ -74,8 +73,7 @@ public class Controls {
     private InputControlsView inputControlsView;
     private TouchpadView touchpadView;
     private InputControlsManager inputControlsManager;
-    private Container container;
-    private Shortcut shortcut;
+
     private float globalCursorSpeed = 1.0f;
 private Runnable editInputControlsCallback;
 
@@ -172,11 +170,6 @@ private Runnable editInputControlsCallback;
 
         inputControlsManager = new InputControlsManager(activity);
 
-      /*  String shortcutPath = activity.getIntent().getStringExtra("shortcut_path");
-        container = new Container(0);
-        if (shortcutPath != null && !shortcutPath.isEmpty())
-            shortcut = new Shortcut(container, new File(shortcutPath));
- */
     }
 
     public InputControlsView getInputControlsView() { return inputControlsView; }
