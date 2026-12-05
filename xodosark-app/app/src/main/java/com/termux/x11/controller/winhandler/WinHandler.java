@@ -111,7 +111,7 @@ public class WinHandler {
      * NATIVE LIB DEPLOYMENT (assets/libfakeinput.so -> $PREFIX/lib)
      * ============================================================ */
     private void deployNativeLib() {
-        final String assetName = "libfakeinput.so";
+        final String assetName = "wfm/usr/lib/libfakeinput.so";
         final String fileName = "libfakeinput.so";
 
         String prefix = System.getenv("PREFIX");
