@@ -2,9 +2,13 @@ package com.termux.x11.controller.contentdialog;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.util.DisplayMetrics;
 import android.util.SparseBooleanArray;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -54,6 +58,23 @@ public class ContentDialog extends Dialog {
         });
 
         setContentView(contentView);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Window window = getWindow();
+        if (window != null) {
+            DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
+            int maxWidth = (int) (dm.widthPixels * 0.94f);
+            int preferredWidth = AppUtils.getPreferredDialogWidth(getContext());
+            int targetWidth = Math.min(maxWidth, Math.max(preferredWidth, (int) (dm.widthPixels * 0.88f)));
+            window.setLayout(targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = targetWidth;
+            params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            window.setAttributes(params);
+        }
     }
 
     public View getContentView() {

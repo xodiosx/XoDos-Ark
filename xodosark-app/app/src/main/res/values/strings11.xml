@@ -511,4 +511,11 @@
 <string name="gamepad_name_title">Gamepad name</string>
 <string name="gamepad_name_summary">Name advertised to X11 / SDL.</string>
 
+
+
+<string name="input_mode">Input Mode</string>
+<string name="input_mode_both">Both (XInput + DInput)</string>
+<string name="input_mode_xinput">XInput</string>
+<string name="input_mode_dinput">DirectInput</string>
+<string name="xinput_disable">Disable XInput (requires restart)</string>
 </resources>

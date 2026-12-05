@@ -1,59 +1,196 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="#000000">
+    android:background="#000000"
+    android:fillViewport="true">
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:background="#000000">
+        android:background="#000000"
+        android:orientation="vertical"
+        android:padding="4dp">
 
-        <Spinner
-            android:id="@+id/SProfile"
-            style="@style/ComboBox"
-            android:layout_width="300dp"
-            android:backgroundTint="#663AF7"
-            android:popupBackground="#8D30FF"
-            android:theme="@style/WhiteTextSpinner" />
+        <!-- Touch Profile Row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="#000000"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <ImageView
-            android:id="@+id/BTSettings"
-            android:layout_width="24dp"
-            android:layout_height="28dp"
-            android:layout_marginLeft="8dp"
-            android:src="@drawable/icon_settings"
-            app:tint="#FFFFFF"/>
+            <Spinner
+                android:id="@+id/SProfile"
+                style="@style/ComboBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#663AF7"
+                android:popupBackground="#8D30FF"
+                android:theme="@style/WhiteTextSpinner" />
+
+            <ImageView
+                android:id="@+id/BTSettings"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/settings"
+                android:padding="2dp"
+                android:src="@drawable/icon_settings"
+                app:tint="#FFFFFF" />
+        </LinearLayout>
+
+        <!-- Slot 1 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:text="Slot 1"
+                android:textColor="#FFFFFF" />
+            <Spinner
+                android:id="@+id/SController0"
+                style="@style/ComboBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#663AF7"
+                android:popupBackground="#8D30FF"
+                android:theme="@style/WhiteTextSpinner" />
+        </LinearLayout>
+
+        <!-- Slot 2 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:text="Slot 2"
+                android:textColor="#FFFFFF" />
+            <Spinner
+                android:id="@+id/SController1"
+                style="@style/ComboBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#663AF7"
+                android:popupBackground="#8D30FF"
+                android:theme="@style/WhiteTextSpinner" />
+        </LinearLayout>
+
+        <!-- Slot 3 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:text="Slot 3"
+                android:textColor="#FFFFFF" />
+            <Spinner
+                android:id="@+id/SController2"
+                style="@style/ComboBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#663AF7"
+                android:popupBackground="#8D30FF"
+                android:theme="@style/WhiteTextSpinner" />
+        </LinearLayout>
+
+        <!-- Slot 4 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="64dp"
+                android:layout_height="wrap_content"
+                android:text="Slot 4"
+                android:textColor="#FFFFFF" />
+            <Spinner
+                android:id="@+id/SController3"
+                style="@style/ComboBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#663AF7"
+                android:popupBackground="#8D30FF"
+                android:theme="@style/WhiteTextSpinner" />
+        </LinearLayout>
+
+        <!-- Input Mode: XInput / DirectInput / Both -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/input_mode"
+                android:textColor="#FFFFFF" />
+            <Spinner
+                android:id="@+id/SInputMode"
+                style="@style/ComboBox"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#663AF7"
+                android:popupBackground="#8D30FF"
+                android:theme="@style/WhiteTextSpinner" />
+        </LinearLayout>
+
+        <CheckBox
+            android:id="@+id/CBShowTouchscreenControls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:buttonTint="#FFFFFF"
+            android:checked="true"
+            android:text="@string/show_touchscreen_controls"
+            android:textColor="#FFFFFF" />
+
+        <CheckBox
+            android:id="@+id/CBTouchScreen"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:buttonTint="#FFFFFF"
+            android:checked="false"
+            android:text="@string/enable_touch_screen"
+            android:textColor="#FFFFFF" />
+
+        <CheckBox
+            android:id="@+id/CBLockCursor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:buttonTint="#FFFFFF"
+            android:text="@string/lock_cursor"
+            android:textColor="#FFFFFF" />
+
+        <CheckBox
+            android:id="@+id/CBDisableXInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:buttonTint="#FFFFFF"
+            android:text="@string/xinput_disable"
+            android:textColor="#FFFFFF" />
     </LinearLayout>
-
-    <CheckBox
-        android:id="@+id/CBShowTouchscreenControls"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:checked="true"
-        android:text="@string/show_touchscreen_controls"
-        android:textColor="#FFFFFF"
-        android:buttonTint="#FFFFFF"/>
-
-    <CheckBox
-        android:id="@+id/CBTouchScreen"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:checked="false"
-        android:text="@string/enable_touch_screen"
-        android:textColor="#FFFFFF"
-        android:buttonTint="#FFFFFF"/>
-
-    <CheckBox
-        android:id="@+id/CBLockCursor"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/lock_cursor"
-        android:textColor="#FFFFFF"
-        android:buttonTint="#FFFFFF"/>
-</LinearLayout>
+</ScrollView>

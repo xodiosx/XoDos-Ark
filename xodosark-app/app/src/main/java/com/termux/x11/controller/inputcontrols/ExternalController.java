@@ -136,8 +136,12 @@ public class ExternalController {
     }
 
     private void processTriggerButton(MotionEvent event) {
-        state.setPressed(IDX_BUTTON_L2, event.getAxisValue(MotionEvent.AXIS_LTRIGGER) == 1.0f || event.getAxisValue(MotionEvent.AXIS_BRAKE) == 1.0f);
-        state.setPressed(IDX_BUTTON_R2, event.getAxisValue(MotionEvent.AXIS_RTRIGGER) == 1.0f || event.getAxisValue(MotionEvent.AXIS_GAS) == 1.0f);
+        float lTrigger = Math.max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE));
+        float rTrigger = Math.max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS));
+        state.triggerL = Math.max(0f, Math.min(1f, lTrigger));
+        state.triggerR = Math.max(0f, Math.min(1f, rTrigger));
+        state.setPressed(IDX_BUTTON_L2, lTrigger >= 0.5f);
+        state.setPressed(IDX_BUTTON_R2, rTrigger >= 0.5f);
     }
 
     public boolean updateStateFromMotionEvent(MotionEvent event) {
@@ -157,6 +161,8 @@ public class ExternalController {
         int buttonIdx = getButtonIdxByKeyCode(keyCode);
         if (buttonIdx != -1) {
             state.setPressed(buttonIdx, pressed);
+            if (buttonIdx == IDX_BUTTON_L2) state.triggerL = pressed ? 1.0f : 0.0f;
+            else if (buttonIdx == IDX_BUTTON_R2) state.triggerR = pressed ? 1.0f : 0.0f;
             return true;
         }
 
