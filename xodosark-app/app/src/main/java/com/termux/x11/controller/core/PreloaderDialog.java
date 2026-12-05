@@ -6,7 +6,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextView;
 
-import com.termux.x11.R;
+import app.xodos2.R;
 public class PreloaderDialog {
     private final Activity activity;
     private Dialog dialog;
