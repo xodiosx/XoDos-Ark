@@ -377,7 +377,7 @@ if [ -f $PREFIX/bin/ib.exe ]; then
 fi
 
 #export FAKE_EVDEV_VIBRATION=1
-export FAKE_EVDEV_DIR=$PREFIX/lib/tmp/fake-input
+export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
 export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
 
 export VKD3D_FEATURE_LEVEL=12_0
