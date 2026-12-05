@@ -11,7 +11,7 @@
 # Keep generated Termux X11 preference classes and fields
 -keep class com.termux.x11.** { *; }
 -keep class com.termux.view.** { *; }
--keep class com/miroir.** { *; }
+-keep class com.miroir.** { *; }
 l
--keep class com/mt.** { *; }
+-keep class com.mt.** { *; }
 
