@@ -12,6 +12,6 @@
 -keep class com.termux.x11.** { *; }
 -keep class com.termux.view.** { *; }
 -keep class com.miroir.** { *; }
-l
+
 -keep class com.mt.** { *; }
 
