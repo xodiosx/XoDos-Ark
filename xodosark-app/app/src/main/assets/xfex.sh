@@ -38,6 +38,8 @@ done
 
 PROGRAM="$1"
 
+
+
 # ---------- Auto-detect resolution ----------
 if [ "$STARTUP_COMPATIBILITY_MODE" = "1" ]; then
 	autores=""
@@ -373,6 +375,10 @@ if [ -f $PREFIX/bin/ib.exe ]; then
     echo "starting input bridge,,,"
     DISPLAY=:0 taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer start /min /unix $PREFIX/bin/ib.exe &>/dev/null &
 fi
+
+#export FAKE_EVDEV_VIBRATION=1
+export FAKE_EVDEV_DIR=$PREFIX/lib/tmp/fake-input
+export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
 
 export VKD3D_FEATURE_LEVEL=12_0
 
