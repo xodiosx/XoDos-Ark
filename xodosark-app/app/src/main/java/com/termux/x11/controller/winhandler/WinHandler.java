@@ -98,7 +98,7 @@ public class WinHandler {
         }
         String prefix = System.getenv("PREFIX");
         if (prefix == null || prefix.isEmpty()) {
-            prefix = "/data/data/app.xodos2/files/usr";
+            prefix = "/data/data/app.xodos2/files/usr/";
         }
         return new File(prefix, "tmp/fake-input");
     }
