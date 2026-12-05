@@ -173,13 +173,14 @@ export WINEPREFIX="${'$'}HOME/.wine"
 HUDD="${'$'}PREFIX/opt/hud"
 #export LD_PRELOAD=${'$'}PREFIX/lib/libtermux-exec-ld-preload.so
 export DISPLAY="${'$'}{DISPLAY:-:0}"
-
+export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
+#export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
 if grep -q 'MANGOHUD_CONFIG' "${'$'}HUDD"; then
     echo "mangohud enabled,,2,"
     . ${'$'}PREFIX/opt/hud
 exec mangohud "${'$'}@"
 else 
-exec  "${'$'}@"
+exec LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD  "${'$'}@"
 fi
 
 
@@ -795,6 +796,8 @@ private fun writeNativeEnvironmentHook(context: Context) {
         # is never sourced. Guarded anyway in case the user sources it manually.
         if [ ! -e /.rootfs_type ] && [ ! -e /.xodos2_rootfs_ok ]; then
            # xrun() { "${'$'}@"; }
+           export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
+export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
            export NATIVE=1
             
         fi

@@ -9,6 +9,10 @@
 
 # -------- LOAD ALL ENVIRONMENT VARIABLES --------
 . /data/data/app.xodos2/files/usr/opt/env
+#export FAKE_EVDEV_VIBRATION=1
+export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
+export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
+
 PREFIX=/data/user/0/app.xodos2/files/usr
 rm -f $PREFIX/tmp/ntsync_userspace.v10*
 
@@ -376,9 +380,6 @@ if [ -f $PREFIX/bin/ib.exe ]; then
     DISPLAY=:0 taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer start /min /unix $PREFIX/bin/ib.exe &>/dev/null &
 fi
 
-#export FAKE_EVDEV_VIBRATION=1
-export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
-export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
 
 export VKD3D_FEATURE_LEVEL=12_0
 
