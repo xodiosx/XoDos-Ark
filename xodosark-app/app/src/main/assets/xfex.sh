@@ -30,7 +30,7 @@ if [ -e $lbfakeinput ]; then
 export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
 fi
 PREFIX=/data/user/0/app.xodos2/files/usr
-rm -f $PREFIX/tmp/* 2>/dev/null
+
 WINE_BIN="$PREFIX/opt/winece/arm64-v8a/bin"
 for file in "$WINE_BIN"/*; do
     [ -f "$file" ] && [ -x "$file" ] || continue
@@ -61,15 +61,20 @@ elif [ -e $PREFIX/opt/last-resolution.conf ]; then
 fi
 save-all(){
 echo " ${C} backing up saved games${W}"
-pkill -f zenity*
-wineserver -k 
-export WINEPREFIX=$HOME/.wine
-# Backup  
+pkill -f zenity
+#wineserver -k 
+unset LD_PRELOAD
+export WINEPREFIX=~/.wine
+# Backup if needed 
+TS=$(date +%Y-%m-%d_%H-%M-%S)
+SAVE_FILE="wine-save_${TS}.tar.xz"
+
 if [ -d $WINEPREFIX/drive_c/users ]; then
-echo 'backing up game save files to wine-save.tar.xz in home folder '
+echo "backing up game save files to ${SAVE_FILE} in home folder"
 cd
-busybox tar -Jcpvf wine-save.tar.xz  ~/.wine/drive_c/users/
+tar -Jcpvf "$SAVE_FILE"  .wine/drive_c/users/ &>/dev/null
 fi
+echo "${G} done ✅ ${W} "
 }
 
 
@@ -157,16 +162,16 @@ fi
 mkdrv(){
 MYDRIVE='/sdcard/'
 WINEPREFIX=$HOME/.wine
-mkdir -p "$WINEPREFIX/dosdevices" 2>/dev/null
-rm -rf $WINEPREFIX/dosdevices/* 2>/dev/null
-rm -rf "$WINEPREFIX/dosdevices/z:" 2>/dev/null
-rm -rf "$WINEPREFIX/dosdevices/d:" 2>/dev/null
-rm -rf "$WINEPREFIX/dosdevices/e:" 2>/dev/null
-ln -sf /data/data/app.xodos2/files "$WINEPREFIX/dosdevices/z:" 2>/dev/null 
-ln -sf $MYDRIVE "$WINEPREFIX/dosdevices/d:" 2>/dev/null
-ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINEPREFIX/dosdevices/e:" 2>/dev/null
+mkdir -p "$WINEPREFIX/dosdevices" &>/dev/null
+rm -rf $WINEPREFIX/dosdevices/* &>/dev/null
+rm -rf "$WINEPREFIX/dosdevices/z:" &>/dev/null
+rm -rf "$WINEPREFIX/dosdevices/d:" &>/dev/null
+rm -rf "$WINEPREFIX/dosdevices/e:" &>/dev/null
+ln -sf /data/data/app.xodos2/files "$WINEPREFIX/dosdevices/z:" &>/dev/null 
+ln -sf $MYDRIVE "$WINEPREFIX/dosdevices/d:" &>/dev/null
+ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINEPREFIX/dosdevices/e:" &>/dev/null
 	
-	mkdir -p "$WINEPREFIX/drive_x" 2>/dev/null
+	mkdir -p "$WINEPREFIX/drive_x" &>/dev/null
 # Write the correct serial (X in little-endian hex)
 echo "58000000" > "$WINEPREFIX/drive_x/.windows-serial"
 chmod 771 "$WINEPREFIX/drive_x"
@@ -175,33 +180,38 @@ chmod 771 "$WINEPREFIX/drive_x"
 ln -sfn ../drive_x "$WINEPREFIX/dosdevices/x:"
 
 # Force CD-ROM registry
-$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f 2>/dev/null
+$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f &>/dev/null
 
-WINE_USER_DIR=~/.wine/drive_c/users/steamuser
-	rm -rf "$WINE_USER_DIR/Desktop"
-	rm -rf "$WINE_USER_DIR/Downloads"
-	mkdir -p /data/data/app.xodos2/files/home/Desktop
-	mkdir -p /data/data/app.xodos2/files/home/USB_STORAGE
-	ln -sf /data/data/app.xodos2/files/home/Desktop "$WINE_USER_DIR/Desktop"
-	ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Documents/Downloads/"
-	ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Downloads"
+WINE_USER_DIR=$(find "$WINEPREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d | head -n1)
+[ -z "$WINE_USER_DIR" ] && WINE_USER_DIR="$WINEPREFIX/drive_c/users/steamuser"
+mkdir -p "$WINE_USER_DIR/Desktop" "$WINE_USER_DIR/Documents/Downloads" "$WINE_USER_DIR/Downloads"
+
+rm -rf "$WINE_USER_DIR/Desktop" "$WINE_USER_DIR/Downloads"
+mkdir -p /data/data/app.xodos2/files/home/Desktop
+mkdir -p /data/data/app.xodos2/files/home/USB_STORAGE
+ln -sf /data/data/app.xodos2/files/home/Desktop "$WINE_USER_DIR/Desktop"
+ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Documents/Downloads/"
+ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Downloads"
 	
 	echo "${C}drive created ${W}"
 }
 
 
 install(){
-mkdir $PREFIX/opt/apps
+mkdir -p $PREFIX/opt/apps
 cd $PREFIX/opt/apps
-
+unset LD_PRELOAD
 export WINEPREFIX=$HOME/.wine
 CFG="$PREFIX/opt/drv"
 
 # Backup if needed 
+TS=$(date +%Y-%m-%d_%H-%M-%S)
+SAVE_FILE="wine-save_${TS}.tar.xz"
+
 if [ -d $WINEPREFIX/drive_c/users ]; then
-echo 'backing up game save files to wine-save.tar.xz in home folder '
+echo "backing up game save files to ${SAVE_FILE} in home folder"
 cd
-busybox tar -Jcpvf wine-save.tar.xz  ~/.wine/drive_c/users/
+tar -Jcpvf "$SAVE_FILE"  .wine/drive_c/users/ &>/dev/null
 fi
 
 if grep -q 'virtio' "$CFG"; then
@@ -216,14 +226,22 @@ fi
 . $PREFIX/opt/drv 
 . $PREFIX/opt/env
 
-if [ -d $WINEPREFIX ]; then
+    #  if [ ! -e "$WINEPREFIX/.ready" ]; then
+        echo "⏳ cleaning..."
+        rm -rf "$WINEPREFIX"        
+ #   fi
+
+
+if [ ! -d $WINEPREFIX ]; then
 echo "⏳${C} installing Wine bionic to please wait,loading check x11 display,,${W}"
-	rm -rf $WINEPREFIX
+	
+	sleep 1
+	
 	unset BOX64_DYNAREC_BIGBLOCK
 	unset WINEESYNC
 	unset WINEESYNC_TERMUX
 	unset BOX64_DYNAREC_CALLRET
-	if [ -e $PREFIX/opt/hangover-wine/lib/wine/aarch64-windows/*.dll ]; then
+	if [ -d $PREFIX/opt/hangover-wine/lib/wine/aarch64-windows ]; then
 		cp -a $PREFIX/opt/hangover-wine/lib/wine/aarch64-windows/* $PREFIX/opt/winece/arm64-v8a/lib/wine/aarch64-windows/ &>/dev/null
 	fi
 	#unset $DISPLAY
@@ -232,12 +250,11 @@ echo "⏳${C} installing Wine bionic to please wait,loading check x11 display,,$
 
 	if [ ! -e $WINEPREFIX/.update-timestamp ]; then
 		RED='\033[1;31m'
-		echo -e “${RED}error,,Cannot install. See ${LOG_PATH}_wineboot.txt${W}”
-		
+		echo -e "${RED}error,,Cannot install. See ${LOG_PATH}_wineboot.txt${W}"
 $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
-		pkill -f wine
+		rm -rf $WINEPREFIX
 		sleep 1
-		exit
+		exit 0
 	fi
 	export DISPLAY=:0
 	echo "disable">$WINEPREFIX/.update-timestamp
@@ -283,20 +300,22 @@ chmod 771 "$WINEPREFIX/drive_x"
 ln -sfn ../drive_x "$WINEPREFIX/dosdevices/x:"
 
 # Force CD-ROM registry
-$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f 2>/dev/null
+$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f &>/dev/null
 	echo "Installing registry tweaks"
 	cp $PREFIX/opt/prefix/marlett.ttf $WINEPREFIX/drive_c/windows/Fonts
 	$PREFIX/opt/winece/arm64-v8a/bin/wine regedit $PREFIX/opt/prefix/user.reg
-	WINE_USER_DIR=~/.wine/drive_c/users/steamuser
-	rm -rf "$WINE_USER_DIR/Desktop"
-	rm -rf "$WINE_USER_DIR/Downloads"
-	mkdir -p /data/data/app.xodos2/files/home/Desktop
-	mkdir -p /data/data/app.xodos2/files/home/USB_STORAGE
-	ln -sf /data/data/app.xodos2/files/home/Desktop "$WINE_USER_DIR/Desktop"
-	ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Documents/Downloads/"
-	ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Downloads"
+	WINE_USER_DIR=$(find "$WINEPREFIX/drive_c/users" -maxdepth 1 -mindepth 1 -type d | head -n1)
+[ -z "$WINE_USER_DIR" ] && WINE_USER_DIR="$WINEPREFIX/drive_c/users/steamuser"
+mkdir -p "$WINE_USER_DIR/Desktop" "$WINE_USER_DIR/Documents/Downloads" "$WINE_USER_DIR/Downloads"
 
-	echo "Setting direct x11 registry"
+rm -rf "$WINE_USER_DIR/Desktop" "$WINE_USER_DIR/Downloads"
+mkdir -p /data/data/app.xodos2/files/home/Desktop
+mkdir -p /data/data/app.xodos2/files/home/USB_STORAGE
+ln -sf /data/data/app.xodos2/files/home/Desktop "$WINE_USER_DIR/Desktop"
+ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Documents/Downloads/"
+ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Downloads"
+
+	echo "Setting directx registry"
 	$PREFIX/opt/winece/arm64-v8a/bin/wine regedit $PREFIX/opt/prefix/DefaultDLLsOverrides.reg
 
 	mkdir -p "$WINEPREFIX/xfexmeta"
@@ -304,7 +323,7 @@ $PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\
 	$PREFIX/opt/winece/arm64-v8a/bin/wine regedit $PREFIX/opt/prefix/mediafoundation/mediafoundation.reg &>/dev/null
 
 	touch $WINEPREFIX/xfexmeta/services-fix-applied
-	$PREFIX/bin/tar -xf $PREFIX/opt/prefix/fix-fonts.tar.xz -C $WINEPREFIX/drive_c/windows
+	tar -xf $PREFIX/opt/prefix/fix-fonts.tar.xz -C $WINEPREFIX/drive_c/windows
 	touch $WINEPREFIX/xfexmeta/fonts-fix-applied
 	touch $WINEPREFIX/xfexmeta/dxdlls-fix-applied
 
@@ -313,15 +332,18 @@ $PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\
 #		DISPLAY=:0 taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer /desktop=shell,640x480 cmd /c "start Z:\\usr\\opt\\apps\\install.bat" >${LOG_PATH}_redist.txt 2>&1
 #	fi
 if [ -f ~/wine-save.tar.xz ]; then
-echo '${G}Restoring game save files to Wine${W}'
+echo "${G}Restoring game save files to Wine${W}"
 cd
-tar -xf wine-save.tar.xz
+tar -xf wine-save.tar.xz 
 fi
 	sleep 1
-	touch "${G}${WINEPREFIX}/.ready${W}"
+	echo "${G}install finished${W}"
+touch "$WINEPREFIX/.ready"
 fi
 
-
+cd $PREFIX/opt/apps/
+  taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer /desktop=shell,$RESOLUTION $PREFIX/opt/apps/winhandler.exe &
+  
 echo "⏳loading,,"
 }
 
@@ -351,13 +373,13 @@ case "$1" in
     ;;
 
   -stop|-k)
-  pkill -f zenity*
-    stop-all 
+  pkill -f zenity
+    stop-all  2>/dev/null
     exit 0
     ;;
- -save|sv)
- pkill -f zenity*
-    save-all 2>/dev/null
+ -save|-sv)
+ pkill -f zenity
+    save-all
     exit 0
     ;;
     
@@ -368,16 +390,16 @@ case "$1" in
 
   -i|-install|install)
     # stop stale wine, then install
-    $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k 2>/dev/null
-    pkill -f ib.exe 2>/dev/null
-    pkill -f zenity 2>/dev/null
-    install
+    $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k &>/dev/null
+    pkill -f ib.exe &>/dev/null
+    pkill -f zenity &>/dev/null
+    install  
     exit 0
     ;;
 
   *)
     # no args → default shell, or launch the given exe
-   # PROGRAM="$1"
+    PROGRAM="$1"
 
     ;;
 esac
@@ -399,11 +421,11 @@ done
 --title="XoDos windows launcher" &
 fi
 
-
+PROGRAM="$1"
 
 if [ ! -e $WINEPREFIX/.update-timestamp ]; then
 echo "⏳${C}  Wine prefix is missing please wait, installing,,,, check x11 display,,${W}"
-install()
+install
 fi
 sleep 1
 xusb &
@@ -510,7 +532,7 @@ chmod 771 "$WINEPREFIX/drive_x"
 # Create RELATIVE symlink
 ln -sfn ../drive_x "$WINEPREFIX/dosdevices/x:"
 # Force CD-ROM registry
-$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f 2>/dev/null
+$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f &>/dev/null
 sleep 1
 #PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
 fi
@@ -521,7 +543,6 @@ if [ -f $PREFIX/bin/ib.exe ]; then
     echo "starting input bridge,,,"
     DISPLAY=:0 taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer start /min /unix $PREFIX/bin/ib.exe &>/dev/null &
 fi
-
 
 export VKD3D_FEATURE_LEVEL=12_0
 
