@@ -85,6 +85,9 @@ public class WinHandler {
     private final String fakeInputPath;
     private LocalServerSocket vibrationServer;
     private volatile boolean vibrationRunning = false;
+        private static final int OSC_DEVICE_ID = -1;
+    private int oscSlot = -1;
+    
 
     public WinHandler(MainActivity activity) {
         this.activity = activity;
@@ -153,24 +156,103 @@ public class WinHandler {
         }
     }
 
-    public void setSlotConfiguration(int slot, int mode, String descriptor, int deviceId) {
+
+    private boolean isSlotUsedByPhysical(int slot) {
+        if (slot < 0 || slot >= NUM_GAMEPAD_SLOTS) return false;
+        if (slotModes[slot] == SLOT_MODE_SPECIFIC) return true;
+        if (slotModes[slot] == SLOT_MODE_AUTO) {
+            return getFirstConnectedController() != null;
+        }
+        return false;
+    }
+
+    private int assignOscSlot() {
+        if (oscSlot >= 0 && oscSlot < NUM_GAMEPAD_SLOTS && !isSlotUsedByPhysical(oscSlot)) {
+            if (fakeInputWriters[oscSlot] == null) {
+                fakeInputWriters[oscSlot] = new FakeInputWriter(fakeInputPath, oscSlot);
+            }
+            fakeInputWriters[oscSlot].open();
+            return oscSlot;
+        }
+        // Release old oscSlot if a physical controller just claimed it
+        if (oscSlot != -1) {
+            releaseOscSlot();
+        }
+        // Pick first slot not actively used by a physical controller (even if physical mode is DISABLED)
+        for (int slot = 0; slot < NUM_GAMEPAD_SLOTS; slot++) {
+            if (!isSlotUsedByPhysical(slot)) {
+                oscSlot = slot;
+                if (fakeInputWriters[slot] == null) {
+                    fakeInputWriters[slot] = new FakeInputWriter(fakeInputPath, slot);
+                }
+                fakeInputWriters[slot].open();
+                Log.d(TAG, "Assigned Virtual OSC to dedicated slot " + slot);
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private void releaseOscSlot() {
+        if (oscSlot >= 0 && oscSlot < NUM_GAMEPAD_SLOTS) {
+            int oldSlot = oscSlot;
+            oscSlot = -1;
+            if (!isSlotUsedByPhysical(oldSlot) && fakeInputWriters[oldSlot] != null) {
+                fakeInputWriters[oldSlot].destroy();
+                fakeInputWriters[oldSlot] = null;
+            }
+            Log.d(TAG, "Released Virtual OSC slot " + oldSlot);
+        }
+    }
+
+
+    public void resetFakeInput() {
+        for (int i = 0; i < NUM_GAMEPAD_SLOTS; i++) {
+            if (fakeInputWriters[i] != null) {
+                fakeInputWriters[i].reset();
+            }
+        }
+    }
+
+
+
+
+
+       public void setSlotConfiguration(int slot, int mode, String descriptor, int deviceId) {
         if (slot < 0 || slot >= NUM_GAMEPAD_SLOTS) return;
         slotModes[slot] = mode;
         slotDescriptors[slot] = descriptor;
         slotDeviceIds[slot] = deviceId;
 
         if (mode == SLOT_MODE_DISABLED) {
-            if (fakeInputWriters[slot] != null) {
+            // Only destroy the writer if Virtual OSC is not currently using this slot
+            if (oscSlot != slot && fakeInputWriters[slot] != null) {
                 fakeInputWriters[slot].destroy();
                 fakeInputWriters[slot] = null;
             }
         } else {
+            // If Virtual OSC was occupying this slot, move OSC to another free slot
+            if (oscSlot == slot && isSlotUsedByPhysical(slot)) {
+                releaseOscSlot();
+            }
             if (fakeInputWriters[slot] == null) {
                 fakeInputWriters[slot] = new FakeInputWriter(fakeInputPath, slot);
             }
             fakeInputWriters[slot].open();
         }
     }
+
+    private void initFakeInputWriters() {
+        for (int i = 0; i < NUM_GAMEPAD_SLOTS; i++) {
+            if (slotModes[i] != SLOT_MODE_DISABLED) {
+                if (fakeInputWriters[i] == null) {
+                    fakeInputWriters[i] = new FakeInputWriter(fakeInputPath, i);
+                }
+                fakeInputWriters[i].open();
+            }
+        }
+    }
+
 
     public void setControllerSelection(boolean disabled, String descriptor, int deviceId) {
         if (disabled) {
@@ -202,18 +284,9 @@ public class WinHandler {
         return false;
     }
 
-    private void initFakeInputWriters() {
-        for (int i = 0; i < NUM_GAMEPAD_SLOTS; i++) {
-            if (slotModes[i] != SLOT_MODE_DISABLED) {
-                if (fakeInputWriters[i] == null) {
-                    fakeInputWriters[i] = new FakeInputWriter(fakeInputPath, i);
-                }
-                fakeInputWriters[i].open();
-            }
-        }
-    }
 
-    private void destroyFakeInputWriters() {
+        private void destroyFakeInputWriters() {
+        oscSlot = -1;
         for (int i = 0; i < NUM_GAMEPAD_SLOTS; i++) {
             if (fakeInputWriters[i] != null) {
                 fakeInputWriters[i].destroy();
@@ -222,22 +295,19 @@ public class WinHandler {
         }
     }
 
-    public void resetFakeInput() {
-        for (int i = 0; i < NUM_GAMEPAD_SLOTS; i++) {
-            if (fakeInputWriters[i] != null) {
-                fakeInputWriters[i].reset();
-            }
-        }
-    }
 
-    private void writeToFakeInput(int slot, GamepadState state) {
+        private void writeToFakeInput(int slot, GamepadState state) {
         if (slot < 0 || slot >= NUM_GAMEPAD_SLOTS || state == null) return;
-        if (slotModes[slot] == SLOT_MODE_DISABLED) return;
+        // Allow writing if slot is enabled for physical OR assigned to Virtual OSC
+        if (slotModes[slot] == SLOT_MODE_DISABLED && oscSlot != slot) return;
         if (fakeInputWriters[slot] == null) {
             fakeInputWriters[slot] = new FakeInputWriter(fakeInputPath, slot);
+            fakeInputWriters[slot].open();
         }
         fakeInputWriters[slot].writeGamepadState(state);
     }
+    
+    
 
     private ExternalController getOrCreateController(int deviceId) {
         ExternalController c = activeControllers.get(deviceId);
@@ -282,13 +352,13 @@ public class WinHandler {
         }
     }
 
+
     public boolean onGenericMotionEvent(MotionEvent event) {
         if (!isAnySlotEnabled()) return false;
         int deviceId = event.getDeviceId();
         ExternalController controller = getOrCreateController(deviceId);
         if (controller != null && controller.updateStateFromMotionEvent(event)) {
             dispatchStateToMatchingSlots(deviceId, controller.getId(), controller.state);
-            sendGamepadState();
             return true;
         }
         return false;
@@ -303,7 +373,6 @@ public class WinHandler {
             if ((action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
                     && controller.updateStateFromKeyEvent(event)) {
                 dispatchStateToMatchingSlots(deviceId, controller.getId(), controller.state);
-                sendGamepadState();
                 return true;
             }
         }
@@ -319,14 +388,18 @@ public class WinHandler {
 
     public void sendGamepadState() {
         final ControlsProfile profile = getActiveProfile();
-        final boolean useVirtualGamepad = profile != null && profile.isVirtualGamepad();
+        final boolean useVirtualGamepad = profile != null
+                && profile.isVirtualGamepad()
+                && activity.getInputControlsView() != null;
+               // && activity.getInputControlsView().isShowTouchscreenControls();
 
         if (useVirtualGamepad) {
-            for (int slot = 0; slot < NUM_GAMEPAD_SLOTS; slot++) {
-                if (slot == 0 || slotModes[slot] == SLOT_MODE_AUTO) {
-                    writeToFakeInput(slot, profile.getGamepadState());
-                }
+            int slot = assignOscSlot();
+            if (slot >= 0) {
+                writeToFakeInput(slot, profile.getGamepadState());
             }
+        } else {
+            releaseOscSlot();
         }
 
         if (!initReceived || gamepadClients.isEmpty()) return;
@@ -339,7 +412,7 @@ public class WinHandler {
                 sendData.put(RequestCodes.GET_GAMEPAD_STATE);
                 sendData.put((byte) (enabled ? 1 : 0));
                 if (enabled) {
-                    sendData.putInt(!useVirtualGamepad ? primary.getDeviceId() : profile.id);
+                    sendData.putInt(useVirtualGamepad ? profile.id : primary.getDeviceId());
                     if (useVirtualGamepad) profile.getGamepadState().writeTo(sendData);
                     else primary.state.writeTo(sendData);
                 }
@@ -347,6 +420,10 @@ public class WinHandler {
             });
         }
     }
+    
+
+    
+    
 
     public void saveGamepadState(GamepadState state) {
         writeToFakeInput(0, state);
@@ -382,10 +459,10 @@ public class WinHandler {
         });
     }
 
-    private void triggerVibration(int strong, int weak, int durationMs, int slot) {
+      private void triggerVibration(int strong, int weak, int durationMs, int slot) {
         if (slot < 0 || slot >= NUM_GAMEPAD_SLOTS) return;
         Vibrator vibrator = null;
-        if (slotDeviceIds[slot] != -1) {
+        if (slot != oscSlot && slotDeviceIds[slot] != -1) {
             InputDevice dev = InputDevice.getDevice(slotDeviceIds[slot]);
             if (dev != null) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -414,6 +491,7 @@ public class WinHandler {
             vibrator.cancel();
         }
     }
+
 
     /* ============================================================
      * UDP SOCKET & PROCESS CONTROL

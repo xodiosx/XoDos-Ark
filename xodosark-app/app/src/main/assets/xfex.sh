@@ -8,24 +8,41 @@
 #kill -9 $(pgrep -f "termux.x11") &>/dev/null
 
 # -------- LOAD ALL ENVIRONMENT VARIABLES --------
-. /data/data/app.xodos2/files/usr/opt/env
-#export FAKE_EVDEV_VIBRATION=1
+W="\e[0;39m"
+G="\e[1;32m"
+C="\e[1;36m"
+Y='\033[1;33m'
+R="\e[1;31m"
+BOLD='\033[1m'
+LOG_PATH=/sdcard/XoDos-fex_log
+HOME=/data/data/app.xodos2/files/home
+TMPDIR=/data/data/app.xodos2/files/usr/tmp
+PREFIX=/data/user/0/app.xodos2/files/usr
+. $PREFIX/opt/env
+source $PREFIX/opt/env || true
+export FAKE_EVDEV_VIBRATION=1
 export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
-export LD_PRELOAD=$PREFIX/lib/libfakeinput.so:$LD_PRELOAD
-
+lbfakeinput=${'$'}PREFIX/lib/libfakeinput.so
+if [ -e ${'$'}lbfakeinput ]; then
+export LD_PRELOAD=${'$'}PREFIX/lib/libfakeinput.so:${'$'}LD_PRELOAD
+fi
 PREFIX=/data/user/0/app.xodos2/files/usr
 rm -f $PREFIX/tmp/ntsync_userspace.v10*
-
 WINE_BIN="$PREFIX/opt/winece/arm64-v8a/bin"
 
 for file in "$WINE_BIN"/*; do
     [ -f "$file" ] && [ -x "$file" ] || continue
     ln -sf "$file" "$PREFIX/bin/$(basename "$file")"
 done
+
 #pkill -f wine
 pkill -f ib.exe
 pkill -f zenity
 $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
+
+
+if [ $(command -v zenity) ]; then
+echo 'chech x11 display'
 
 (
 while true; do
@@ -39,6 +56,7 @@ while true; do
 done
 ) | env MANGOHUD=0 DISABLE_MANGOHUD=1 LD_PRELOAD="" GTK_THEME=Adwaita:dark zenity --progress --pulsate --auto-close --no-cancel \
 --title="XoDos windows launcher" &
+fi
 
 PROGRAM="$1"
 
@@ -63,8 +81,13 @@ pkill -f ib.exe
 pkill -f zenity
 $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
 }
-
+stop-all()
 # ---------- Hardware detection ----------
+CPU_TYPE="$(uname -m)"
+if [[ -d /system/app/ && -d /system/priv-app ]]; then
+    DISTRO="Android $(getprop ro.build.version.release)"
+    MODEL="$(getprop ro.product.brand) $(getprop ro.product.model)"
+fi
 cpu_info=$(grep -i "Hardware" /proc/cpuinfo)
 cpu_info2=$(getprop ro.hardware.chipname)
 gpu_info=$(getprop ro.hardware.gpu)
@@ -88,17 +111,17 @@ else
 fi
 
 # ---------- optional external config ----------
-if [ "$SOURCE_CONFIG" = "1" ] && [ -f "$CONFIG_SCRIPT" ]; then
+if  [ -f "$CONFIG_SCRIPT" ]; then
     source "$CONFIG_SCRIPT"
 fi
 
-echo "Android Version: $ANDROID_VERSION"
+echo "Android Version: $DISTRO"
 echo "CPU Type: $CPU_TYPE"
 echo "Wine Type: fex"
-echo "DXVK File: $DXVK_FILE"
-echo "Driver File: $DRIVER_FILE"
+#echo "DXVK File: $DXVK_FILE"
+#echo "Driver File: $DRIVER_FILE"
 echo "Cores: $PRIMARY_CORES"
-echo "WINEPREFIX: $WINEPREFIX"
+echo "Wine Container: $WINEPREFIX"
 
 # ---------- cores sanity check ----------
 if [ "$PRIMARY_CORES" == "" ]; then
@@ -109,25 +132,8 @@ else
     echo "export PRIMARY_CORES=$PRIMARY_CORES" > "$PREFIX/cores"
 fi
 
-# =====================================================================
-#  start()  –  prepares the prefix, installs Wine the first time.
-# =====================================================================
-start(){
-cd /data/data/app.xodos2/files/usr/opt/apps
 
-echo $VK_ICD_FILENAMES
-export WINEPREFIX=$HOME/.wine
-CFG="$PREFIX/opt/drv"
-
-if grep -q 'virtio' "$CFG"; then
-    echo "Venus server enabled,,,"
-    #unset MESA_GLTHREAD
-    export VN_DEBUG=vtest
-    export VK_ICD_FILENAMES=/data/data/app.xodos2/files/usr/share/vulkan/icd.d/virtio_icd.aarch64.json
-else
-    rm -rf "${PREFIX}/opt/virgl/virgl-enabled"
-fi
-
+# simple setup 
 if [ ! -e $PREFIX/opt/virgl/virgl-enabled ]; then
 	unset MESA_GL_VERSION_OVERRIDE
 	unset MESA_GLSL_VERSION_OVERRIDE
@@ -153,11 +159,84 @@ else
 	echo " useing android wrapper driver if it's not supported please install pkg install mesa and Install wineD3D10"
 	export MESA_EXTENSION_OVERRIDE='-GL_EXT_texture_sRGB_decode GL_EXT_polygon_offset_clamp'
 fi
+if grep -q 'virtio' "$CFG"; then
+    echo "Venus server enabled,,,"
+    #unset MESA_GLTHREAD
+    export VN_DEBUG=vtest
+    export VK_ICD_FILENAMES=$PREFIX/share/vulkan/icd.d/virtio_icd.aarch64.json
+else
+    rm -rf "${PREFIX}/opt/virgl/virgl-enabled"
+fi
+
+
+. $PREFIX/opt/drv 
+. $PREFIX/opt/env
+echo $VK_ICD_FILENAMES
+
+# =====================================================================
+#  install ()  –  prepares the prefix, installs Wine the first time.
+# =====================================================================
+
+mkdrv(){
+MYDRIV=
+WINEPREFIX=$HOME/.wine
+mkdir -p "$WINEPREFIX/dosdevices"
+	rm -rf "$WINEPREFIX/dosdevices/*"
+rm -rf "$WINEPREFIX/dosdevices/z:"
+	rm -rf "$WINEPREFIX/dosdevices/d:"
+	rm -rf "$WINEPREFIX/dosdevices/e:"
+	ln -sf /data/data/app.xodos2/files "$WINEPREFIX/dosdevices/z:"
+	ln -sf $MYDRIVE "$WINEPREFIX/dosdevices/d:"
+	ln -sf /sdcard/Android/data/app.xodos2/files/home/USB_STORAGE "$WINEPREFIX/dosdevices/e:"
+	
+	mkdir -p "$WINEPREFIX/drive_x"
+# Write the correct serial (X in little-endian hex)
+echo "58000000" > "$WINEPREFIX/drive_x/.windows-serial"
+chmod 771 "$WINEPREFIX/drive_x"
+
+# Create RELATIVE symlink
+ln -sfn ../drive_x "$WINEPREFIX/dosdevices/x:"
+
+# Force CD-ROM registry
+$PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f 2>/dev/null
+
+WINE_USER_DIR=~/.wine/drive_c/users/steamuser
+	rm -rf "$WINE_USER_DIR/Desktop"
+	rm -rf "$WINE_USER_DIR/Downloads"
+	mkdir -p /data/data/app.xodos2/files/home/Desktop
+	mkdir -p /data/data/app.xodos2/files/home/USB_STORAGE
+	ln -sf /data/data/app.xodos2/files/home/Desktop "$WINE_USER_DIR/Desktop"
+	ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Documents/Downloads/"
+	ln -sf /data/data/app.xodos2/files/home/USB_STORAGE "$WINE_USER_DIR/Downloads"
+}
+install(){
+mkdir $PREFIX/opt/apps
+cd $PREFIX/opt/apps
+
+export WINEPREFIX=$HOME/.wine
+CFG="$PREFIX/opt/drv"
+
+# Backup if needed 
+if [ -d $WINEPREFIX/drive_c/users ]; then
+echo 'backing up game save files to wine-save.tar.xz in home folder '
+cd
+busybox tar -Jcpvf wine-save.tar.xz  ~/.wine/drive_c/users/
+fi
+
+if grep -q 'virtio' "$CFG"; then
+    echo "Venus server enabled,,,"
+    #unset MESA_GLTHREAD
+    export VN_DEBUG=vtest
+    export VK_ICD_FILENAMES=$PREFIX/share/vulkan/icd.d/virtio_icd.aarch64.json
+else
+    rm -rf "${PREFIX}/opt/virgl/virgl-enabled"
+fi
+
 . $PREFIX/opt/drv 
 . $PREFIX/opt/env
 
-if [ ! -e $WINEPREFIX/.update-timestamp ]; then
-	echo "installing... Wine-10.0 to $WINEPREFIX. please wait,,пожалуйста, подождите,,请稍等,, お待ちください,, कृपया प्रतीक्षा करें,, ،،رﺎﻈﺘﻧﻻﺍ ﻰﺟﺮﻳ "
+if [ -d $WINEPREFIX ]; then
+echo "⏳${C} installing Wine bionic to please wait,loading check x11 display,,${W}"
 	rm -rf $WINEPREFIX
 	unset BOX64_DYNAREC_BIGBLOCK
 	unset WINEESYNC
@@ -168,11 +247,11 @@ if [ ! -e $WINEPREFIX/.update-timestamp ]; then
 	fi
 	#unset $DISPLAY
 	taskset -c $PRIMARY_CORES \
-	  $PREFIX/opt/winece/arm64-v8a/bin/wine wineboot -u >${LOG_PATH}_wineboot.txt 2>&1
+	  $PREFIX/opt/winece/arm64-v8a/bin/wine wineboot -u > ${LOG_PATH}_wineboot.txt 2>&1
 
 	if [ ! -e $WINEPREFIX/.update-timestamp ]; then
 		RED='\033[1;31m'
-		echo -e “${RED}error,,Cannot install. See ${LOG_PATH}_wineboot.txt${WHITE}”
+		echo -e “${RED}error,,Cannot install. See ${LOG_PATH}_wineboot.txt${W}”
 		
 $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
 		pkill -f wine
@@ -182,20 +261,19 @@ $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
 	export DISPLAY=:0
 	echo "disable">$WINEPREFIX/.update-timestamp
 
-	echo "Installing DirectX,,,"
+	echo "${Y} Installing DirectX vc"
 	export WINEPREFIX="$HOME/.wine"
-	echo "and Wine components,,,,"
-	for f in /data/data/app.xodos2/files/usr/wincomponents/*.tzst; do
+	echo "and Wine components etc,,,,${W}"
+	for f in $PREFIX/wincomponents/*.tzst; do
 		echo "Extracting components $f to $WINEPREFIX/drive_c/windows/..."
 		zstd -d "$f" -c | tar -x -C "$WINEPREFIX/drive_c/windows/" &> null
 	done
 
-	echo "Installing Start Menu shortcuts"
+	echo "${C}Installing Start Menu shortcuts${W}"
 	#cp -r $PREFIX/opt/prefix/start/* "$WINEPREFIX/drive_c/ProgramData/Microsoft/Windows/Start Menu"
 	WINE_APP="$PREFIX/opt/apps/"
 WINE_XOD="$PREFIX/xod/"
 START_MENU="$WINEPREFIX/drive_c/ProgramData/Microsoft/Windows/Start Menu/apps"
-
 mkdir -p "$START_MENU"
 
 for DIR in "$WINE_APP" "$WINE_XOD"; do
@@ -207,15 +285,17 @@ for DIR in "$WINE_APP" "$WINE_XOD"; do
         ln -sf "$file" "$START_MENU/$name"
     done
 done
+
 	rm -rf "$WINEPREFIX/dosdevices/z:"
+	rm -rf "$WINEPREFIX/dosdevices/d:"
+	rm -rf "$WINEPREFIX/dosdevices/e:"
 	ln -sf /data/data/app.xodos2/files "$WINEPREFIX/dosdevices/z:"
 	ln -sf /sdcard//home/USB_STORAGE "$WINEPREFIX/dosdevices/d:"
-	ln -sf /sdcard/Android/data/app.xodos2/files//home/USB_STORAGE "$WINEPREFIX/dosdevices/e:"
+	ln -sf /sdcard/Android/data/app.xodos2/files/home/USB_STORAGE "$WINEPREFIX/dosdevices/e:"
 	
 	mkdir -p "$WINEPREFIX/drive_x"
 # Write the correct serial (X in little-endian hex)
 echo "58000000" > "$WINEPREFIX/drive_x/.windows-serial"
-
 chmod 771 "$WINEPREFIX/drive_x"
 
 # Create RELATIVE symlink
@@ -226,7 +306,6 @@ $PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\
 	echo "Installing registry tweaks"
 	cp $PREFIX/opt/prefix/marlett.ttf $WINEPREFIX/drive_c/windows/Fonts
 	$PREFIX/opt/winece/arm64-v8a/bin/wine regedit $PREFIX/opt/prefix/user.reg
-
 	WINE_USER_DIR=~/.wine/drive_c/users/steamuser
 	rm -rf "$WINE_USER_DIR/Desktop"
 	rm -rf "$WINE_USER_DIR/Downloads"
@@ -248,23 +327,30 @@ $PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\
 	touch $WINEPREFIX/xfexmeta/fonts-fix-applied
 	touch $WINEPREFIX/xfexmeta/dxdlls-fix-applied
 
-	if [ ! "$STARTUP_COMPATIBILITY_MODE" = "1" ]; then
-		echo "Installing PhysX 9.10, 7-Zip, Visual C++ Redistributable"
-		DISPLAY=:0 taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer /desktop=shell,640x480 cmd /c "start Z:\\usr\\opt\\apps\\install.bat" >${LOG_PATH}_redist.txt 2>&1
-	fi
+#	if [ ! "$STARTUP_COMPATIBILITY_MODE" = "1" ]; then
+#		echo "Installing PhysX 9.10, 7-Zip, Visual C++ Redistributable"
+#		DISPLAY=:0 taskset -c $PRIMARY_CORES $PREFIX/opt/winece/arm64-v8a/bin/wine explorer /desktop=shell,640x480 cmd /c "start Z:\\usr\\opt\\apps\\install.bat" >${LOG_PATH}_redist.txt 2>&1
+#	fi
+if [ -f ~/wine-save.tar.xz ]; then
+echo '${G}Restoring game save files to Wine${W}'
+cd
+tar -xf wine-save.tar.xz
+fi
 	sleep 1
-	touch "${WINEPREFIX}/.ready"
+	touch "${G}${WINEPREFIX}/.ready${W}"
 fi
 
-xusb
 
-export DISPLAY=:0
-echo "loading"
+echo "⏳loading,,"
 }
 
-start
+if [ ! -e $WINEPREFIX/.update-timestamp ]; then
+echo "⏳${C}  Wine prefix is missing please wait, installing,,,, check x11 display,,${W}"
+install()
+fi
 sleep 1
-
+xusb &
+export DISPLAY=:0
 # =====================================================================
 #  Load all extra config files  (env is already loaded at the top)
 # =====================================================================
@@ -312,14 +398,14 @@ else
 fi
 
 echo "set HUD"
-CONFIG_FILE="/data/data/app.xodos2/files/usr/opt/hud"
+CONFIG_FILE="$PREFIX/opt/hud"
 chmod +x $CONFIG_FILE
 source $CONFIG_FILE
 
 # =====================================================================
 #  Adrenotools branch
 # =====================================================================
-
+echo 
 # =====================================================================
 #  Virtio / Virpipe branches
 # =====================================================================
@@ -330,7 +416,7 @@ if grep -q 'virtio' "$CFG"; then
     echo "Venus server enabled,,,"
     #unset MESA_GLTHREAD
     export VN_DEBUG=vtest
-    export VK_ICD_FILENAMES=/data/data/app.xodos2/files/usr/share/vulkan/icd.d/virtio_icd.aarch64.json
+    export VK_ICD_FILENAMES=$PREFIX/share/vulkan/icd.d/virtio_icd.aarch64.json
 else
     rm -rf "${PREFIX}/opt/virgl/virgl-enabled"
 fi
@@ -351,27 +437,26 @@ if grep -q 'virpipe' "$CFG"; then
     export MESA_EXTENSION_OVERRIDE=$MESA_EXTENSION_OVERRIDE
     export GALLIUM_DRIVER=virpipe
 else
-    rm -rf "${PREFIX}/opt/virgl/virgl-enabled"
+    rm -rf "${PREFIX}/opt/virgl/virgl-enabled" || true l
 fi
 # =====================================================================
 #  Ensure X: (CD-ROM) drive exists — safe on every launch
 #  Mirrors Winlator's createDosdevicesSymlinks(container, true)
 # =====================================================================
 # Create X: drive
+if [ ! -e $WINEPREFIX/drive_x/.windows-serial ]; then
+
 mkdir -p "$WINEPREFIX/drive_x"
 # Write the correct serial (X in little-endian hex)
 echo "58000000" > "$WINEPREFIX/drive_x/.windows-serial"
-
 chmod 771 "$WINEPREFIX/drive_x"
-
 # Create RELATIVE symlink
 ln -sfn ../drive_x "$WINEPREFIX/dosdevices/x:"
-
 # Force CD-ROM registry
 $PREFIX/opt/winece/arm64-v8a/bin/wine reg add 'HKEY_LOCAL_MACHINE\Software\Wine\Drives' /v 'x:' /t REG_SZ /d 'cdrom' /f 2>/dev/null
 sleep 1
 #PREFIX/opt/winece/arm64-v8a/bin/wineserver -k
-
+fi
 # =====================================================================
 #  Input bridge
 # =====================================================================
@@ -414,12 +499,62 @@ fi
 # =====================================================================
 #  Optional Steam hook
 # =====================================================================
-if [ -e $PREFIX/steam/steam22.exe ]; then
-  echo " steam,,,"
+if [ -e $PREFIX/steam/steam.exe ]; then
+  echo "steam exist, use desktop shortcut"
 fi
-
-sleep 10
 echo "wine fex is running..."
+sleep 10
+
 pkill -f zenity
-#pkill -f services.exe
-sleep 2
+
+# =====================================================================
+#  Dispatcher  —  add at the very end of the script
+# =====================================================================
+usage() {
+  cat <<EOF
+xfex – Wine (FEX) launcher
+
+Usage:
+  xfex                         Launch wine desktop / run exe from desktop
+  xfex /path/to/app.exe        Launch specific exe from terminal 
+  xfex -i  | -install          Install / update wine prefix (with games save backup and restore automatically)
+  xfex -mkdrv                  Recreate drive mappings (Z:, D:, E:, X:)
+  xfex -stop                   Stop all wine processes
+  xfex -h  | --help            Show this help
+EOF
+}
+
+case "$1" in
+  -h|--help|help)
+    usage
+    exit 0
+    ;;
+
+  -stop|stop)
+    stop-all
+    exit 0
+    ;;
+
+  -mkdrv|mkdrv)
+    mkdrv
+    exit 0
+    ;;
+
+  -i|-install|install)
+    # stop stale wine, then install
+    $PREFIX/opt/winece/arm64-v8a/bin/wineserver -k 2>/dev/null
+    pkill -f ib.exe 2>/dev/null
+    pkill -f zenity 2>/dev/null
+    install
+    exit 0
+    ;;
+
+  *)
+    # no args → default shell, or launch the given exe
+    PROGRAM="$1"
+    # (the normal launch flow already lives above — nothing to do here,
+    #  just let the script fall through to the code that follows.
+    #  If you pasted this at the very END of the file, the "normal run"
+    #  block must be ABOVE this dispatcher, so we don't exit.)
+    ;;
+esac
