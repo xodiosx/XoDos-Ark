@@ -797,7 +797,10 @@ private fun writeNativeEnvironmentHook(context: Context) {
         if [ ! -e /.rootfs_type ] && [ ! -e /.xodos2_rootfs_ok ]; then
            # xrun() { "${'$'}@"; }
            export FAKE_EVDEV_DIR=${'$'}PREFIX/tmp/fake-input
+lbfakeinput=${'$'}PREFIX/lib/libfakeinput.so
+if [ -e ${'$'}lbfakeinput ]; then
 export LD_PRELOAD=${'$'}PREFIX/lib/libfakeinput.so:${'$'}LD_PRELOAD
+fi
            export NATIVE=1
             
         fi

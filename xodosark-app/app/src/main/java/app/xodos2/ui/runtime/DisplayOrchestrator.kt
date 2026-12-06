@@ -472,8 +472,8 @@ fun buildNativeGraphicsEnv(context: Context, prefs: SharedPreferences): String {
     val needsEglPreload = !isMali && Build.VERSION.SDK_INT > Build.VERSION_CODES.R
 
     val preloads = buildList {
-        if (needsEglPreload) add("/system/lib64/libEGL.so")
-        if (isMali)          add("/system/lib64/liblzma.so")
+        if (needsEglPreload) add("/system/lib64/libEGL.so:${'$'}LD_PRELOAD")
+        if (isMali)          add("/system/lib64/liblzma.so:${'$'}LD_PRELOAD")
     }
     if (preloads.isNotEmpty()) {
         sb.append("export LD_PRELOAD=${preloads.joinToString(" ")}\n")
