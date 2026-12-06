@@ -203,6 +203,7 @@ object EnvManager {
         "# ---------- Other base paths ----------",
         "export HOME=/data/data/app.xodos2/files/home",
         "export TMPDIR=/data/data/app.xodos2/files/usr/tmp",
+          "export MYDRIVE='/sdcard/'",
         "",
         "# ---------- Wine ----------",
         "export WINE_PATH=\"\$PREFIX/opt/winece/arm64-v8a/bin/\"",
