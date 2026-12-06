@@ -180,7 +180,7 @@ if grep -q 'MANGOHUD_CONFIG' "${'$'}HUDD"; then
     . ${'$'}PREFIX/opt/hud
 exec mangohud "${'$'}@"
 else 
-exec LD_PRELOAD=${'$'}PREFIX/lib/libfakeinput.so:${'$'}LD_PRELOAD  "${'$'}@"
+exec  "${'$'}@"
 fi
 
 
