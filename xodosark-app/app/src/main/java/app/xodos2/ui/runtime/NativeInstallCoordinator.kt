@@ -801,7 +801,7 @@ lbfakeinput=${'$'}PREFIX/lib/libfakeinput.so
 if [ -e ${'$'}lbfakeinput ]; then
 unset LD_PRELOAD
 . ${'$'}PREFIX/opt/drv
- LD_PRELOAD=${'$'}PREFIX/lib/libfakeinput.so
+# LD_PRELOAD=${'$'}PREFIX/lib/libfakeinput.so
 fi
            export NATIVE=1
             
