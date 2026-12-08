@@ -233,7 +233,7 @@ fi
 
 
 if [ ! -d $WINEPREFIX ]; then
-echo "⏳${C} installing Wine bionic to please wait,loading check x11 display,,${W}"
+echo "⏳${C} installing Wine bionic to system please wait,loading check x11 display,,${W}"
 	
 	sleep 1
 	
