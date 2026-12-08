@@ -47,7 +47,7 @@ fn should_use_linker_trampoline(exe: &Path) -> bool {
 }
 
 // --------------------------------------------------------------------------
-// application_context (container‑aware)
+// application_context (container-aware)
 // --------------------------------------------------------------------------
 
 pub const ROOTFS_READY_SENTINEL: &str = ".xodos2_rootfs_ok";
@@ -202,7 +202,7 @@ fn run_xodos_host_until_exit(
 
     use std::process::Command;
 
-    // ── FIX: only use the linker trampoline on API >= 29 ──
+    // Only use the linker trampoline on API >= 29
     let mut cmd = if should_use_linker_trampoline(&exe) {
         let mut c = Command::new(linker());
         c.arg(&exe);
@@ -213,10 +213,10 @@ fn run_xodos_host_until_exit(
 
     cmd.env("HOME", &home)
         .env("PREFIX", &prefix)
-        .env("PATH", format!(
-            "{}/bin:/system/bin:/system/xbin",
-            prefix.display()
-        ))
+        .env(
+            "PATH",
+            format!("{}/bin:/system/bin:/system/xbin", prefix.display()),
+        )
         // Do not inherit an environment that could interfere with
         // native Bionic loading.
         .env_remove("LD_PRELOAD")
@@ -235,28 +235,16 @@ fn run_xodos_host_until_exit(
 
             match child.wait() {
                 Ok(status) => {
-                    log::warn!(
-                        "xodos-host: pid={} exited with {}",
-                        pid,
-                        status
-                    );
+                    log::warn!("xodos-host: pid={} exited with {}", pid, status);
                 }
                 Err(e) => {
-                    log::warn!(
-                        "xodos-host: pid={} wait failed: {:?}",
-                        pid,
-                        e
-                    );
+                    log::warn!("xodos-host: pid={} wait failed: {:?}", pid, e);
                 }
             }
         }
 
         Err(e) => {
-            log::warn!(
-                "xodos-host: failed to spawn {:?}: {:?}",
-                exe,
-                e
-            );
+            log::warn!("xodos-host: failed to spawn {:?}: {:?}", exe, e);
         }
     }
 }
@@ -290,8 +278,7 @@ pub fn installed_containers() -> Vec<u32> {
 }
 
 pub fn first_installed_container() -> Option<u32> {
-    (1..=NUM_CONTAINERS)
-        .find(|&id| has_container_rootfs(id))
+    (1..=NUM_CONTAINERS).find(|&id| has_container_rootfs(id))
 }
 
 // --------------------------------------------------------------------------
@@ -306,7 +293,7 @@ pub const PULSE_PREFIX_SUBDIR: &str = "pulse";
 fn linker() -> &'static str {
     match std::env::consts::ARCH {
         "aarch64" | "x86_64" => "/system/bin/linker64",
-        _ => "/system/bin/linker64",
+        _ => "/system/bin/linker",
     }
 }
 
@@ -340,14 +327,30 @@ pub fn spawn_host_pulseaudio_if_present() {
 
 fn pulse_supervisor_main() {
     loop {
-        if let Some((exe, rt, prefix, port)) = prepare() {
-            run_until_exit(exe, rt, prefix, port);
+        if let Some((exe, rt, prefix, native_lib_dir, port)) = prepare() {
+            run_until_exit(exe, rt, prefix, native_lib_dir, port);
         }
         std::thread::sleep(std::time::Duration::from_secs(3));
     }
 }
 
-fn prepare() -> Option<(PathBuf, PathBuf, Option<PathBuf>, u16)> {
+/// Checks if critical libraries and at least one hardware audio sink module
+/// have finished unpacking before attempting to spawn PulseAudio.
+fn is_pulse_bundle_ready(prefix: &Path) -> bool {
+    let lib_dir = prefix.join("lib");
+    let mod_dir = prefix.join("lib/pulseaudio/modules");
+
+    let has_ltdl = lib_dir.join("libltdl.so").is_file()
+        || lib_dir.join("libltdl.so.7").is_file()
+        || prefix.join("lib/pulseaudio/libpulsecore-17.0.so").is_file();
+
+    let has_sink = mod_dir.join("module-aaudio-sink.so").is_file()
+        || mod_dir.join("module-sles-sink.so").is_file();
+
+    has_ltdl && has_sink
+}
+
+fn prepare() -> Option<(PathBuf, PathBuf, Option<PathBuf>, PathBuf, u16)> {
     let ctx = get_application_context().ok()?;
     let rt = host_pulse_runtime_dir(&ctx.data_dir);
     let packaged = ctx.data_dir.join(PULSE_PREFIX_SUBDIR);
@@ -358,16 +361,47 @@ fn prepare() -> Option<(PathBuf, PathBuf, Option<PathBuf>, u16)> {
     ];
     let exe = candidates.iter().find(|p| p.is_file())?.clone();
     let prefix = exe.starts_with(&packaged).then_some(packaged);
-    Some((exe, rt, prefix, HOST_PULSE_TCP_PORT))
+
+    // Prevent race condition while assets are still extracting on fresh install/update
+    if let Some(ref pfx) = prefix {
+        if !is_pulse_bundle_ready(pfx) {
+            return None;
+        }
+    }
+
+    Some((exe, rt, prefix, ctx.native_library_dir, HOST_PULSE_TCP_PORT))
 }
 
-fn ld_modules(prefix: Option<&PathBuf>) -> Option<std::ffi::OsString> {
+/// Selects the best available audio sink module dynamically:
+/// Prefers `module-aaudio-sink` on API >= 26 ONLY if the `.so` exists on disk,
+/// otherwise cleanly falls back to `module-sles-sink` (which works on all Android versions).
+fn select_sink_module(prefix: Option<&PathBuf>) -> &'static str {
+    if android_api_level() >= 26 {
+        if let Some(pfx) = prefix {
+            let aaudio_mod = pfx.join("lib/pulseaudio/modules/module-aaudio-sink.so");
+            if aaudio_mod.is_file() {
+                return "module-aaudio-sink";
+            }
+        }
+    }
+    "module-sles-sink"
+}
+
+fn ld_modules(prefix: Option<&PathBuf>, native_lib_dir: &Path) -> Option<std::ffi::OsString> {
     let root = prefix?;
-    let parts = [
+    let mut parts = vec![
         root.join("lib"),
         root.join("lib/pulseaudio"),
         root.join("lib/pulseaudio/modules"),
+        native_lib_dir.to_path_buf(),
     ];
+
+    // Ensure linker64 on API >= 29 can resolve Android system audio libs (libaaudio.so, libOpenSLES.so)
+    let sys_lib = PathBuf::from("/system/lib64");
+    if sys_lib.is_dir() {
+        parts.push(sys_lib);
+    }
+
     std::env::join_paths(parts.iter()).ok()
 }
 
@@ -375,6 +409,7 @@ fn run_until_exit(
     exe: PathBuf,
     runtime_dir: PathBuf,
     pulse_prefix: Option<PathBuf>,
+    native_lib_dir: PathBuf,
     port: u16,
 ) {
     if std::fs::create_dir_all(&runtime_dir).is_err() {
@@ -412,7 +447,7 @@ fn run_until_exit(
     };
 
     use std::process::Command;
-    // ── FIX: only use the linker trampoline on API >= 29 ──
+    // Only use the linker trampoline on API >= 29
     let mut cmd = if should_use_linker_trampoline(&exe) {
         let mut c = Command::new(linker());
         c.arg(&exe);
@@ -421,12 +456,10 @@ fn run_until_exit(
         Command::new(&exe)
     };
 
-        let sink_mod = if android_api_level() >= 26 {
-        "module-aaudio-sink"
-    } else {
-        "module-sles-sink"
-    };
+    let sink_mod = select_sink_module(pulse_prefix.as_ref());
 
+    // Load a SINGLE primary hardware sink (`xodos2-out`) first so it becomes
+    // the default sink automatically without AudioFlinger dual-stream contention.
     cmd.arg("-n")
         .arg("--use-pid-file=no")
         .arg("--disable-shm=yes")
@@ -435,7 +468,7 @@ fn run_until_exit(
         .arg("--log-target=stderr")
         .arg("--log-level=debug")
         .arg("-L")
-        .arg(format!("{} sink_name=xodosark-out", sink_mod))
+        .arg(format!("{} sink_name=xodos2-out", sink_mod))
         .arg("-L")
         .arg("module-null-sink sink_name=xodosark-mix")
         .arg("-L")
@@ -447,15 +480,10 @@ fn run_until_exit(
         .arg(format!(
             "module-native-protocol-tcp listen=127.0.0.1 port={} auth-anonymous=1",
             port
-        ))
-        .arg("-L")
-        .arg(format!("{} sink_name=xodos2-out", sink_mod));
+        ));
 
-
-    // ── NEW: conditionally load the mic source ──
+    // Conditionally load the mic source
     // The flag is written/deleted by MicManager on the Kotlin side.
-    // Read on every loop iteration, so toggling the switch is picked up
-    // on the next daemon restart (which happens automatically on app restart).
     let mic_enabled = get_application_context()
         .ok()
         .map(|ctx| ctx.data_dir.join("mic_enabled").exists())
@@ -477,9 +505,12 @@ fn run_until_exit(
         .stderr(stderr);
 
     if let Some(ref pfx) = pulse_prefix {
-        cmd.env("PULSE_DLPATH", pfx.join("lib/pulseaudio/modules"));
+        let mod_path = pfx.join("lib/pulseaudio/modules");
+        cmd.env("PULSE_DLPATH", &mod_path);
+        // Pass module path explicitly via CLI flag so linker64 cannot ignore PULSE_DLPATH
+        cmd.arg("--dl-search-path").arg(&mod_path);
     }
-    if let Some(ld) = ld_modules(pulse_prefix.as_ref()) {
+    if let Some(ld) = ld_modules(pulse_prefix.as_ref(), &native_lib_dir) {
         cmd.env("LD_LIBRARY_PATH", ld);
     }
 
@@ -609,7 +640,7 @@ fn spawn_server(
 
     use std::process::Command;
     // CRITICAL: Trust the native OS loader if using usr/bin prefix so RPATH is honored.
-    // ── FIX: only use the linker trampoline on API >= 29 ──
+    // Only use the linker trampoline on API >= 29
     let mut cmd = if using_usr_bin {
         Command::new(&binary)
     } else if should_use_linker_trampoline(&binary) {
@@ -646,26 +677,27 @@ fn spawn_server(
 
     cmd.arg("--socket-path").arg(&sock);
     cmd.current_dir(&rt);
-    
+
     let rt_str = rt.to_string_lossy().to_string();
-    cmd.env("XDG_RUNTIME_DIR", &rt_str)
-        .env("TMPDIR", &rt_str);
+    cmd.env("XDG_RUNTIME_DIR", &rt_str).env("TMPDIR", &rt_str);
 
     // CRITICAL: Unset LD_LIBRARY_PATH for usr/bin prefix to avoid symbol mixing.
     if using_usr_bin {
-        // For the Android‑specific binary, we must provide the correct libepoxy.
+        // For the Android-specific binary, we must provide the correct libepoxy.
         if binary_name == "virgl_test_server_android" {
             let opt_lib = ctx.data_dir.join("usr/opt/virglrenderer-android/lib");
             if opt_lib.exists() {
                 cmd.env("LD_LIBRARY_PATH", opt_lib);
             } else {
-                // fallback (should not happen in your setup)
                 cmd.env_remove("LD_LIBRARY_PATH");
             }
         } else {
             cmd.env_remove("LD_LIBRARY_PATH");
         }
-        cmd.env("PATH", ctx.data_dir.join("usr/bin").to_string_lossy().into_owned());
+        cmd.env(
+            "PATH",
+            ctx.data_dir.join("usr/bin").to_string_lossy().into_owned(),
+        );
     } else {
         let ld_path = build_ld_paths(ctx);
         cmd.env("LD_LIBRARY_PATH", &ld_path);
@@ -692,7 +724,7 @@ fn spawn_server(
         if icd_json.exists() {
             cmd.env("VK_ICD_FILENAMES", icd_json);
         }
-        
+
         if !using_usr_bin {
             let wrapper = usr.join("lib/libvulkan_wrapper.so");
             if wrapper.exists() {
