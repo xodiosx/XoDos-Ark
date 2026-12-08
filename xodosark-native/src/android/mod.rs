@@ -336,19 +336,23 @@ fn pulse_supervisor_main() {
 
 /// Checks if critical libraries and at least one hardware audio sink module
 /// have finished unpacking before attempting to spawn PulseAudio.
+/// Checks if critical libraries and at least one hardware audio sink module
+/// have finished unpacking before attempting to spawn PulseAudio.
 fn is_pulse_bundle_ready(prefix: &Path) -> bool {
     let lib_dir = prefix.join("lib");
     let mod_dir = prefix.join("lib/pulseaudio/modules");
 
     let has_ltdl = lib_dir.join("libltdl.so").is_file()
-        || lib_dir.join("libltdl.so.7").is_file()
-        || prefix.join("lib/pulseaudio/libpulsecore-17.0.so").is_file();
+        || lib_dir.join("libltdl.so.7").is_file();
+
+    let has_core = prefix.join("lib/pulseaudio/libpulsecore-17.0.so").is_file();
 
     let has_sink = mod_dir.join("module-aaudio-sink.so").is_file()
         || mod_dir.join("module-sles-sink.so").is_file();
 
-    has_ltdl && has_sink
+    has_ltdl && has_core && has_sink
 }
+
 
 fn prepare() -> Option<(PathBuf, PathBuf, Option<PathBuf>, PathBuf, u16)> {
     let ctx = get_application_context().ok()?;
@@ -387,23 +391,16 @@ fn select_sink_module(prefix: Option<&PathBuf>) -> &'static str {
     "module-sles-sink"
 }
 
-fn ld_modules(prefix: Option<&PathBuf>, native_lib_dir: &Path) -> Option<std::ffi::OsString> {
+fn ld_modules(prefix: Option<&PathBuf>) -> Option<std::ffi::OsString> {
     let root = prefix?;
-    let mut parts = vec![
+    let parts = [
         root.join("lib"),
         root.join("lib/pulseaudio"),
         root.join("lib/pulseaudio/modules"),
-        native_lib_dir.to_path_buf(),
     ];
-
-    // Ensure linker64 on API >= 29 can resolve Android system audio libs (libaaudio.so, libOpenSLES.so)
-    let sys_lib = PathBuf::from("/system/lib64");
-    if sys_lib.is_dir() {
-        parts.push(sys_lib);
-    }
-
     std::env::join_paths(parts.iter()).ok()
 }
+
 
 fn run_until_exit(
     exe: PathBuf,
@@ -510,9 +507,10 @@ fn run_until_exit(
         // Pass module path explicitly via CLI flag so linker64 cannot ignore PULSE_DLPATH
         cmd.arg("--dl-search-path").arg(&mod_path);
     }
-    if let Some(ld) = ld_modules(pulse_prefix.as_ref(), &native_lib_dir) {
+        if let Some(ld) = ld_modules(pulse_prefix.as_ref()) {
         cmd.env("LD_LIBRARY_PATH", ld);
     }
+
 
     let mut child = match cmd.spawn() {
         Ok(c) => c,
