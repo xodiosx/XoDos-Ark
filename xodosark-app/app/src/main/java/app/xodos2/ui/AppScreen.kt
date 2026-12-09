@@ -118,7 +118,7 @@ private val WINE_NATIVE_DEPENDENCIES = listOf(
     "fontconfig", "freetype", "glib", "zlib",  "hangover-libwow64fex", "hangover-libarm64ecfex", "hangover-wowbox64", "7zip", "zstd", "gnutls",
     "openssl", "openal-soft", "gstreamer", "virglrenderer-venus",
     "angle-android", "pulseaudio", "libsndfile", "alsa-lib", "libevdev",
-    "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "sdl2", "libntsync-android",
+    "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "winehandler", "libntsync-android",
     "vulkan-wrapper", "malig57-vulkan-panvcake", "mesa-vulkan-icd-virtio-dri3", "gst-plugins-base", "gst-plugins-good", "gst-plugins-bad", "gst-plugins-ugly", "gst-libav"
 )
 
@@ -1105,29 +1105,25 @@ fun openX11Settings() {
 
 fun runWineDesktopFromEnv() {
     scope.launch {
-        // 1. Close the drawer
         drawerState.close()
 
-        // 2. Make sure the Wine terminal session exists
-        if (!NativeBridge.isSessionAlive(TerminalSessionIds.WINE_TERMINAL)) {
+        // Use the session the user is actually looking at
+        val targetSession = terminalSessionState.activeSessionId
+
+        if (!NativeBridge.isSessionAlive(targetSession)) {
             NativeBridge.spawnSessionInRootfs(
-                TerminalSessionIds.WINE_TERMINAL, 80, 24,
-                TerminalSessionIds.rootfsKindForNativeId(TerminalSessionIds.WINE_TERMINAL)
+                targetSession, 80, 24,
+                TerminalSessionIds.rootfsKindForNativeId(targetSession)
             )
             delay(300)
         }
 
-        // 3. Run xfex (sources env, starts wineserver, shows launcher)
         NativeBridge.writeInput(
-            TerminalSessionIds.WINE_TERMINAL,
+            targetSession,
             "xfex\n".toByteArray()
         )
 
-        // 4. Give Wine a moment to initialize
         delay(2000)
-
-        // 5. Open X11 (this runs the Wine desktop startup script
-        //    and switches to MainActivity's X11 view)
         enterWineDesktop()
     }
 }
