@@ -213,7 +213,8 @@ private void applySavedProfileOnStartup() {
             winHandler.setSlotConfiguration(i, slotModes[i], slotDescriptors[i], slotDeviceIds[i]);
         }
 
-        applyWineJoystickRegistry(inputFlags);
+        // Wine's default = both XInput + DInput. Nothing to override.
+// applyWineJoystickRegistry(inputFlags);
     }
 
     private void applyWineJoystickRegistry(byte inputFlags) {
