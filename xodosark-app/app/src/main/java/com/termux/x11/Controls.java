@@ -1,5 +1,6 @@
 package com.termux.x11;
        
+       
 import app.xodos2.R;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -73,11 +74,14 @@ public class Controls {
     private static final String PREF_DINPUT_MAPPER_TYPE = "dinput_mapper_type";
     private static final String PREF_INPUT_TYPE_FLAGS = "input_type_flags";
     private static final String PREF_DISABLE_XINPUT = "disable_xinput";
+    private static final String PREF_SELECTED_PROFILE_ID = "selected_input_profile_id";
+    private static final String PREF_TOUCH_MODE_TOUCHSCREEN = "touch_mode_touchscreen";
 
     public static final int NUM_SLOTS = 4;
     public static final int CONTROLLER_MODE_AUTO = 0;
     public static final int CONTROLLER_MODE_SPECIFIC = 1;
     public static final int CONTROLLER_MODE_DISABLED = 2;
+    
 
     // 4-slot controller state (supports selecting the same physical gamepad on all 4 slots)
     private final int[] slotModes = {
@@ -100,8 +104,9 @@ public class Controls {
     private TouchpadView touchpadView;
     private InputControlsManager inputControlsManager;
 
-    private float globalCursorSpeed = 1.0f;
+    private float globalCursorSpeed = 1.1f;
     private Runnable editInputControlsCallback;
+private int selectedProfileId = 0;   
 
     // Selected controller state
     private int controllerMode = CONTROLLER_MODE_AUTO;
@@ -126,14 +131,44 @@ public class Controls {
      * LIFECYCLE
      * ============================================================ */
     public void attach(Bundle savedInstanceState) {
-        loadSavedControllerSettings();
-        setupInputControls();
-        setupWinHandler();
-        setupDrawer();
-        watchHudPreference();
-        startHudIfEnabled();
-        checkConnectedControllers();
+    loadSavedControllerSettings();
+    setupInputControls();
+    setupWinHandler();
+    setupDrawer();
+    watchHudPreference();
+    startHudIfEnabled();
+    checkConnectedControllers();
+ //   applySavedProfileOnStartup();  
+}
+
+private void applySavedProfileOnStartup() {
+    if (inputControlsManager == null || inputControlsView == null) return;
+
+    SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+    selectedProfileId = p.getInt(PREF_SELECTED_PROFILE_ID, 0);
+
+    if (selectedProfileId <= 0) return;   // user picked "Disabled" last time
+
+    try {
+        inputControlsManager.loadProfiles(true);
+        ControlsProfile prof = inputControlsManager.getProfile(selectedProfileId);
+        if (prof != null) {
+            showInputControls(prof);
+            if (touchpadView != null) {
+    boolean ts = p.getBoolean(PREF_TOUCH_MODE_TOUCHSCREEN, false);
+    touchpadView.setTouchMode(ts
+            ? TouchpadView.TouchMode.TOUCH_SCREEN
+            : TouchpadView.TouchMode.TRACK_PAD);
+}
+        } else {
+            // profile was deleted → forget it and stay disabled
+            selectedProfileId = 0;
+            p.edit().remove(PREF_SELECTED_PROFILE_ID).apply();
+        }
+    } catch (Throwable t) {
+        Log.w(TAG, "applySavedProfileOnStartup", t);
     }
+}
 
   private void loadSavedControllerSettings() {
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
@@ -274,20 +309,21 @@ File[] candidates = {
 
  
     public void onResume() {
-        isResumed = true;
-        startHudIfEnabled();
-        if (isBound && hudService != null) hudService.attachToActivity(activity);
-        boolean updated = false;
-        for (int i = 0; i < NUM_SLOTS; i++) {
-            if (slotModes[i] == CONTROLLER_MODE_SPECIFIC && slotDescriptors[i] != null) {
-                slotDeviceIds[i] = resolveDeviceIdByDescriptor(slotDescriptors[i]);
-                updated = true;
-            }
-        }
-        if (updated) {
-            applyControllerSettingsToWinHandler();
+    isResumed = true;
+    startHudIfEnabled();
+    if (isBound && hudService != null) hudService.attachToActivity(activity);
+    boolean updated = false;
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        if (slotModes[i] == CONTROLLER_MODE_SPECIFIC && slotDescriptors[i] != null) {
+            slotDeviceIds[i] = resolveDeviceIdByDescriptor(slotDescriptors[i]);
+            updated = true;
         }
     }
+    if (updated) {
+        applyControllerSettingsToWinHandler();
+    }
+    applySavedProfileOnStartup();   // <-- ADD THIS
+}
     
     
     public void onPause()  { isResumed = false; }
@@ -300,20 +336,31 @@ File[] candidates = {
     /* ============================================================
      * WIN HANDLER
      * ============================================================ */
-    private void setupWinHandler() {
-        LorieView lv = activity.getLorieView();
-        if (lv == null) return;
-        winHandler = new WinHandler(activity);
-        activity.winHandler = winHandler;
-        activity.inputControlsView = inputControlsView;
-        applyControllerSettingsToWinHandler();
-        try { lv.setWinHandler(winHandler); }
-        catch (Throwable t) { Log.w(TAG, "LorieView.setWinHandler missing — add it from your fork"); }
-        Executors.newSingleThreadExecutor().execute(() -> {
-            try { winHandler.start(); } catch (Exception e) { Log.e(TAG, "winHandler.start", e); }
-        });
+ private void setupWinHandler() {
+    LorieView lv = activity.getLorieView();
+    if (lv == null) return;
+
+    winHandler = new WinHandler(activity);
+    activity.winHandler = winHandler;
+    activity.inputControlsView = inputControlsView;
+    applyControllerSettingsToWinHandler();
+
+    try {
+        lv.setWinHandler(winHandler);
+    } catch (Throwable t) {
+        Log.w(TAG, "LorieView.setWinHandler missing — add it from your fork");
     }
 
+    Executors.newSingleThreadExecutor().execute(() -> {
+        try {
+            winHandler.start();
+        } catch (Exception e) {
+            Log.e(TAG, "winHandler.start", e);
+        }
+        // Apply the saved profile only AFTER WinHandler has initialized
+        activity.runOnUiThread(this::applySavedProfileOnStartup);
+    });
+}
     public boolean isWineRunning() {
         try { return Runtime.getRuntime().exec("pgrep -f winhandler.exe").waitFor() == 0; }
         catch (Exception e) { return false; }
@@ -457,7 +504,7 @@ File[] candidates = {
             items.add("-- " + activity.getString(R.string.disabled) + " --");
             for (int i = 0; i < profiles.size(); i++) {
                 ControlsProfile p = profiles.get(i);
-                if (p == inputControlsView.getProfile()) selected = i + 1;
+                if (p.id == selectedProfileId) selected = i + 1;
                 items.add(p.getName());
             }
 
@@ -553,6 +600,10 @@ File[] candidates = {
         // 4. Existing CheckBoxes
         final CheckBox cbLockCursor = dialog.findViewById(R.id.CBLockCursor);
         final CheckBox cbEnableTouchScreen = dialog.findViewById(R.id.CBTouchScreen);
+        if (cbEnableTouchScreen != null) {
+    cbEnableTouchScreen.setChecked(
+            prefs.getBoolean(PREF_TOUCH_MODE_TOUCHSCREEN, false));
+}
         final CheckBox cbShowTouchscreenControls = dialog.findViewById(R.id.CBShowTouchscreenControls);
 
         LorieView lv = activity.getLorieView();
@@ -623,14 +674,24 @@ File[] candidates = {
             editor.apply();
 
             applyControllerSettingsToWinHandler();
+            
+int chosenPos = sProfile.getSelectedItemPosition();
+selectedProfileId = (chosenPos > 0)
+        ? inputControlsManager.getProfiles().get(chosenPos - 1).id
+        : 0;
+editor.putInt(PREF_SELECTED_PROFILE_ID, selectedProfileId);
+editor.apply();
 
             int position = sProfile.getSelectedItemPosition();
             if (position > 0) {
-                if (touchpadView != null && cbEnableTouchScreen != null) {
-                    touchpadView.setTouchMode(cbEnableTouchScreen.isChecked()
-                            ? TouchpadView.TouchMode.TOUCH_SCREEN
-                            : TouchpadView.TouchMode.TRACK_PAD);
-                }
+               if (touchpadView != null && cbEnableTouchScreen != null) {
+    boolean ts = cbEnableTouchScreen.isChecked();
+    touchpadView.setTouchMode(ts
+            ? TouchpadView.TouchMode.TOUCH_SCREEN
+            : TouchpadView.TouchMode.TRACK_PAD);
+    editor.putBoolean(PREF_TOUCH_MODE_TOUCHSCREEN, ts);
+    editor.apply();
+}
                 showInputControls(inputControlsManager.getProfiles().get(position - 1));
 
 } else {
