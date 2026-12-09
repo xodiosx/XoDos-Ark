@@ -1,0 +1,63 @@
+Windows Registry Editor Version 5.00
+
+[HKEY_CURRENT_USER\Control Panel\Colors]
+"ActiveBorder"="20 20 20"
+"ActiveTitle"="20 20 20"
+"AppWorkSpace"="55 55 55"
+"Background"="0 0 0"
+"ButtonAlternateFace"="255 255 255"
+"ButtonDkShadow"="0 0 0"
+"ButtonFace"="30 30 30"
+"ButtonHilight"="30 30 30"
+"ButtonLight"="50 50 50"
+"ButtonShadow"="0 0 0"
+"ButtonText"="255 255 255"
+"GradientActiveTitle"="20 20 20"
+"GradientInactiveTitle"="20 20 20"
+"GrayText"="90 90 90"
+"Hilight"="120 120 120"
+"HilightText"="255 255 255"
+"HotTrackingColor"="209 209 209"
+"InactiveBorder"="20 20 20"
+"InactiveTitle"="20 20 20"
+"InactiveTitleText"="255 255 255"
+"InfoText"="255 255 255"
+"InfoWindow"="220 220 220"
+"Menu"="30 30 30"
+"MenuBar"="30 30 30"
+"MenuHilight"="120 120 120"
+"MenuText"="255 255 255"
+"Scrollbar"="40 40 40"
+"TitleText"="255 255 255"
+"Window"="55 55 55"
+"WindowFrame"="55 55 55"
+"WindowText"="255 255 255"
+
+[HKEY_CURRENT_USER\Software\Akelsoft\AkelPad\Options]
+"AkelAdminResident"=dword:00000001
+"AkelUpdaterOptions"=""
+"CmdLineBegin"=""
+"CmdLineEnd"=""
+"Colors"=hex:fe,ff,01,00,00,00,00,00,ff,ff,ff,00,37,37,37,00,ff,ff,ff,00,78,78,\
+  78,00,ff,ff,ff,00,37,37,37,00,d1,d1,d1,00,5a,5a,5a,00,1e,1e,1e,00,78,78,78,\
+  00,78,78,78,00,d2,d2,d2,00,ff,ff,ff,00,67,67,67,00,a7,a7,a7,00
+"ColorsDialog"=hex:f8,00,00,00,05,00,00,00,cf,01,00,00,11,02,00,00
+"DateInsertFormat"=""
+"DateLogFormat"=""
+"EditStyle"=dword:00000000
+"FixedCharWidth"=dword:00000000
+"Font"=hex:eb,ff,ff,ff,00,00,00,00,00,00,00,00,00,00,00,00,90,01,00,00,00,00,\
+  00,00,00,00,00,31
+"FontFace"="Consolas"
+"PaintOptions"=dword:00000000
+"RichEditClass"=dword:00000000
+"ShowModify"=dword:00000009
+"StatusPosType"=dword:00000000
+"StatusUserFormat"=""
+"TabNameFind"=""
+"TabNameRep"=""
+"UrlCommand"=""
+"WindowPosition"=hex:00,00,00,00,00,00,00,00,d0,02,00,00,95,01,00,00
+"WindowStyle"=dword:01000000
+"WordBreak"=dword:00000009
+"WordWrap"=dword:00000001

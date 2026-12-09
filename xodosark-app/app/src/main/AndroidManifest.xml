@@ -36,7 +36,8 @@
     <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="false"/>
     <meta-data android:name="android.allow_multiple_resumed_activities" android:value="true" />
     
-
+  <!--  soon  after adding cam support <uses-permission android:name="android.permission.CAMERA" /> -->
+   <uses-permission android:name="android.permission.VIBRATE" />
    <uses-permission android:name="android.permission.WAKE_LOCK" />
      <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
