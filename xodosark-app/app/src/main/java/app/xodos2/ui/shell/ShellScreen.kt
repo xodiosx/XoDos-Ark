@@ -67,6 +67,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 
 
 private val DEFAULT_EXTRA_KEYS_JSON = """
@@ -400,7 +402,12 @@ fun ShellScreen(
     }
 
     AndroidView(
-        modifier = modifier.fillMaxSize().statusBarsPadding().imePadding(),
+        modifier = modifier
+    .fillMaxSize()
+    .statusBarsPadding()
+    .then(
+        if (isTerminalFront && WindowInsets.isImeVisible) Modifier.imePadding() else Modifier
+    ),
         onRelease = { root ->
             val cache = root.tag as? ViewCache
             if (cache != null) {

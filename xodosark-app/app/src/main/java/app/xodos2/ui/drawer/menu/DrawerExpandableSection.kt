@@ -33,14 +33,22 @@ fun DrawerExpandableSection(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(defaultExpanded) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("xodos2_prefs", 0) }
+    var expanded by remember(title) {
+        mutableStateOf(prefs.getBoolean("drawer_sec_$title", defaultExpanded))
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { expanded = !expanded }
+                .clickable {
+                    expanded = !expanded
+                    prefs.edit().putBoolean("drawer_sec_$title", expanded).apply()
+                }
                 .padding(horizontal = 16.dp, vertical = 14.dp),
+            //
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

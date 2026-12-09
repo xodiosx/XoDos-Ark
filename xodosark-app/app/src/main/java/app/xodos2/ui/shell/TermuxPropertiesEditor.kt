@@ -231,6 +231,14 @@ fun TermuxPropertiesEditorDialog(
                     // value is cleared automatically because it won't match.
                     values["background_display"] =
                         backgroundDisplay.trim().lowercase().takeIf { it == "x11" }
+// ── Auto 50% alpha when X11 background OR image background is active ──
+val needsAlpha =
+    backgroundDisplay.trim().lowercase() == "x11" ||
+    backgroundImagePath.isNotBlank()
+if (needsAlpha && bg.isNotBlank()) {
+    bg = withAlpha(bg, 0x80)          // 0x80 = 128 = 50%
+}
+values["background"] = bg.takeIf { it.isNotBlank() }
 
                     TermuxPropertiesWriter.save(targetFile, values)
                     onSaved()

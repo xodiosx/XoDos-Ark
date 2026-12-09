@@ -174,7 +174,7 @@ HUDD="${'$'}PREFIX/opt/hud"
 #export LD_PRELOAD=${'$'}PREFIX/lib/libtermux-exec-ld-preload.so
 export DISPLAY="${'$'}{DISPLAY:-:0}"
 export FAKE_EVDEV_DIR=${'$'}PREFIX/tmp/fake-input
-#export LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so:${'$'}LD_PRELOAD
+export LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so:${'$'}LD_PRELOAD
 if grep -q 'MANGOHUD_CONFIG' "${'$'}HUDD"; then
     echo "mangohud enabled,,2,"
     . ${'$'}PREFIX/opt/hud
@@ -796,12 +796,23 @@ private fun writeNativeEnvironmentHook(context: Context) {
         # is never sourced. Guarded anyway in case the user sources it manually.
         if [ ! -e /.rootfs_type ] && [ ! -e /.xodos2_rootfs_ok ]; then
            # xrun() { "${'$'}@"; }
-           export FAKE_EVDEV_DIR=${'$'}PREFIX/tmp/fake-input
+           apt() {
+    if [ "$1" = "i" ]; then
+        shift
+        command apt install "$@"
+    else
+        command apt "$@"
+    fi
+}
+
+   
+    export FAKE_EVDEV_DIR=${'$'}PREFIX/tmp/fake-input
+   . ${'$'}PREFIX/opt/drv
 lbfakeinput=${'$'}PREFIX/lib/sdl2_fakeinput.so
 if [ -e ${'$'}lbfakeinput ]; then
 unset LD_PRELOAD
-. ${'$'}PREFIX/opt/drv
-# LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so
+
+LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so:${'$'}LD_PRELOAD
 fi
            export NATIVE=1
             

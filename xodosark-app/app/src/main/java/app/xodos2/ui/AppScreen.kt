@@ -1,5 +1,6 @@
 package app.xodos2.ui
 
+
 import app.xodos2.ui.glass.GlassButton
 import androidx.compose.material.icons.filled.Close
 import android.Manifest
@@ -117,7 +118,7 @@ private val WINE_NATIVE_DEPENDENCIES = listOf(
     "fontconfig", "freetype", "glib", "zlib",  "hangover-libwow64fex", "hangover-libarm64ecfex", "hangover-wowbox64", "7zip", "zstd", "gnutls",
     "openssl", "openal-soft", "gstreamer", "virglrenderer-venus",
     "angle-android", "pulseaudio", "libsndfile", "alsa-lib", "libevdev",
-    "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "winehandler", "libntsync-android",
+    "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "sdl2", "libntsync-android",
     "vulkan-wrapper", "malig57-vulkan-panvcake", "mesa-vulkan-icd-virtio-dri3", "gst-plugins-base", "gst-plugins-good", "gst-plugins-bad", "gst-plugins-ugly", "gst-libav"
 )
 
@@ -384,12 +385,11 @@ fun removeNativeEnvironment() {
         removingNativeEnvInProgress = true
 
         val success = withContext(Dispatchers.IO) {
-            val usrDir = File(context.filesDir, "usr")
-            usrDir.exists() && usrDir.deleteRecursively()
+            val marker = File(context.filesDir, "usr/bin/pkg")
+            marker.exists() && marker.delete()
         }
 
         if (success) {
-            // Small pause so the user sees the overlay, then restart
             delay(400)
             val intent = context.packageManager
                 .getLaunchIntentForPackage(context.packageName)
@@ -1362,7 +1362,7 @@ suspend fun downloadAndExtractTurnipDrivers(containerIds: List<Int>) = withConte
     }
 }
 
-fun downloadAndInstallWine(url: String, fileName: String) {
+fun downloadAndInstallWine(url: String, fileName: String, isWineComponents: Boolean = false) {
     wineDownloadJob?.cancel()
     wineDownloadJob = scope.launch {
         wineDownloadInProgress = true
@@ -1446,7 +1446,7 @@ fun downloadAndInstallWine(url: String, fileName: String) {
             val estTotalSize = outputFile.length() * 3
 
             val shellCmd =
-                "rm -rf $wineceDir && " +
+                  (if (isWineComponents) "" else "rm -rf $wineceDir && ") +
                 "$xzBinary -dc ${outputFile.absolutePath} | " +
                 "$pvBinary -n -s $estTotalSize | " +
                 "$tarBinary -xf - -C ${dataDir.absolutePath}"
@@ -2425,7 +2425,7 @@ if (showWineDownloadDialog) {
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/wcomp.tar.xz",
-                                "wcomp.tar.xz"
+                                "wcomp.tar.xz",isWineComponents = true
                             )
                         }
                     )
@@ -2436,7 +2436,7 @@ if (showWineDownloadDialog) {
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-bio.tar.xz",
-                                "xfex-bio.tar.xz"
+                                "xfex-bio.tar.xz",isWineComponents = false
                             )
                         }
                     )
@@ -2447,7 +2447,7 @@ if (showWineDownloadDialog) {
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-ntsync.tar.xz",
-                                "xfex-ntsync.tar.xz"
+                                "xfex-ntsync.tar.xz",isWineComponents = false
                             )
                         }
                     )

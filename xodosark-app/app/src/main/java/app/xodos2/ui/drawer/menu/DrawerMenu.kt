@@ -93,7 +93,7 @@ fun DrawerMenu(
 
             Spacer(Modifier.height(8.dp))
 
-            DrawerExpandableSection(title = "Display", defaultExpanded = true) {
+            DrawerExpandableSection(title = "Display", defaultExpanded = false) {
                 DrawerPrimaryItem(
                     title = "Wayland",
                     onTap = actions.onDesktopClick,
@@ -126,7 +126,7 @@ fun DrawerMenu(
 
             Spacer(Modifier.height(4.dp))
 
-            DrawerExpandableSection(title = "Desktop", defaultExpanded = true) {
+            DrawerExpandableSection(title = "Desktop", defaultExpanded = false) {
                 DrawerDropdownField(
                     label = "Vulkan",
                     value = labels.desktopVulkanLabel,
@@ -147,7 +147,7 @@ fun DrawerMenu(
                     },
                 )
 
-                DrawerExpandableSection(title = "View", defaultExpanded = true) {
+                DrawerExpandableSection(title = "View", defaultExpanded = false) {
                     DrawerDropdownField(
                         label = "Mouse Mode",
                         value = labels.mouseModeLabel,
@@ -182,7 +182,7 @@ fun DrawerMenu(
 
             Spacer(Modifier.height(4.dp))
 
-            DrawerExpandableSection(title = "Terminal", defaultExpanded = true) {
+            DrawerExpandableSection(title = "Terminal", defaultExpanded = false) {
                 DrawerDropdownField(
                     label = "Terminal Font",
                     value = labels.terminalFontLabel,
