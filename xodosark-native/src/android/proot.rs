@@ -1,3 +1,4 @@
+
 //! proot.rs — Proot argv/env with full proot-distro-style options.
 //!
 //! Options live in `<filesDir>/proot_options/container_<id>.json`.
@@ -139,12 +140,21 @@ fn read_json_array(content: &str, key: &str) -> Vec<String> {
     let mut in_string = false;
     let mut escape = false;
     for c in inside.chars() {
-        if escape { current.push(c); escape = false; }
-        else if c == '\\' && in_string { escape = true; }
-        else if c == '"' {
-            if in_string { out.push(std::mem::take(&mut current)); in_string = false; }
-            else { in_string = true; }
-        } else if in_string { current.push(c); }
+        if escape {
+            current.push(c);
+            escape = false;
+        } else if c == '\\' && in_string {
+            escape = true;
+        } else if c == '"' {
+            if in_string {
+                out.push(std::mem::take(&mut current));
+                in_string = false;
+            } else {
+                in_string = true;
+            }
+        } else if in_string {
+            current.push(c);
+        }
     }
     out
 }
@@ -160,26 +170,50 @@ fn load_proot_options_for(rootfs: &Path) -> ProotOptions {
     };
 
     if let Some(v) = read_json_field(&content, "username") {
-        if !v.trim().is_empty() { opts.username = v; }
+        if !v.trim().is_empty() {
+            opts.username = v;
+        }
     }
     if let Some(v) = read_json_field(&content, "hostname") {
-        if !v.trim().is_empty() { opts.hostname = v; }
+        if !v.trim().is_empty() {
+            opts.hostname = v;
+        }
     }
-    opts.shared_home = read_json_field(&content, "shared_home").map(|v| v == "true").unwrap_or(true);
-    if let Some(v) = read_json_field(&content, "kernel_release") { opts.kernel_release = v; }
-    opts.isolated = read_json_field(&content, "isolated").map(|v| v == "true").unwrap_or(false);
-    opts.minimal  = read_json_field(&content, "minimal").map(|v| v == "true").unwrap_or(false);
-    opts.no_sysvipc     = read_json_field(&content, "no_sysvipc").map(|v| v == "true").unwrap_or(false);
-    opts.no_link2symlink = read_json_field(&content, "no_link2symlink").map(|v| v == "true").unwrap_or(false);
-    if let Some(v) = read_json_field(&content, "change_id") { opts.change_id = v; }
-    if let Some(v) = read_json_field(&content, "cwd")       { opts.cwd = v; }
+    opts.shared_home = read_json_field(&content, "shared_home")
+        .map(|v| v == "true")
+        .unwrap_or(true);
+    if let Some(v) = read_json_field(&content, "kernel_release") {
+        opts.kernel_release = v;
+    }
+    opts.isolated = read_json_field(&content, "isolated")
+        .map(|v| v == "true")
+        .unwrap_or(false);
+    opts.minimal = read_json_field(&content, "minimal")
+        .map(|v| v == "true")
+        .unwrap_or(false);
+    opts.no_sysvipc = read_json_field(&content, "no_sysvipc")
+        .map(|v| v == "true")
+        .unwrap_or(false);
+    opts.no_link2symlink = read_json_field(&content, "no_link2symlink")
+        .map(|v| v == "true")
+        .unwrap_or(false);
+    if let Some(v) = read_json_field(&content, "change_id") {
+        opts.change_id = v;
+    }
+    if let Some(v) = read_json_field(&content, "cwd") {
+        opts.cwd = v;
+    }
     opts.binds = read_json_array(&content, "binds");
-    opts.envs  = read_json_array(&content, "envs");
+    opts.envs = read_json_array(&content, "envs");
 
     log::info!(
         "proot: c{} user={:?} host={:?} shared_home={} isolated={} minimal={}",
-        cid, opts.username, opts.hostname, opts.shared_home,
-        opts.isolated, opts.minimal
+        cid,
+        opts.username,
+        opts.hostname,
+        opts.shared_home,
+        opts.isolated,
+        opts.minimal
     );
     opts
 }
@@ -222,8 +256,12 @@ fn proot_and_loader_paths() -> Result<(PathBuf, PathBuf)> {
     let ctx = get_application_context()?;
     let proot = ctx.native_library_dir.join("libproot.so");
     let loader = ctx.native_library_dir.join("libproot_loader.so");
-    if !proot.exists()  { anyhow::bail!("proot not found: {:?}", proot); }
-    if !loader.exists() { anyhow::bail!("loader not found: {:?}", loader); }
+    if !proot.exists() {
+        anyhow::bail!("proot not found: {:?}", proot);
+    }
+    if !loader.exists() {
+        anyhow::bail!("loader not found: {:?}", loader);
+    }
     Ok((proot, loader))
 }
 
@@ -254,13 +292,13 @@ fn write_guest_profile_fragment(data_dir: &Path) -> PathBuf {
     path
 }
 
-/// Per-container fake hostname path. Kotlin (`saveProotOptions`) also writes
+Use code with caution.
+/// Per-container fake hostname path. Kotlin (saveProotOptions) also writes
 /// to this same file so a running shell picks up the change on its next
 /// prompt, without spawning a new session.
 fn fake_hostname_path(data_dir: &Path, cid: i32) -> PathBuf {
-    let dir = proot_options_dir(data_dir);
-    let _ = fs::create_dir_all(&dir);
-Use code with caution.
+let dir = proot_options_dir(data_dir);
+let _ = fs::create_dir_all(&dir);
 dir.join(format!("fake_hostname_{}.txt", cid))
 }
 fn write_fake_hostname(data_dir: &Path, cid: i32, hostname: &str) -> PathBuf {
@@ -273,7 +311,9 @@ path
 // ==========================================================================
 fn ensure_user_in_rootfs(rootfs: &Path, username: &str) -> Result<(u32, u32)> {
 let root_home = rootfs.join("root");
-if !root_home.exists() { let _ = fs::create_dir_all(&root_home); }
+if !root_home.exists() {
+let _ = fs::create_dir_all(&root_home);
+}
 if username.trim().is_empty() || username.trim() == "root" {
 return Ok((0, 0));
 }
@@ -281,18 +321,28 @@ let user = username.trim();
 let uid: u32 = 1000;
 let gid: u32 = 1000;
 let passwd = rootfs.join("etc/passwd");
-if let Some(p) = passwd.parent() { let _ = fs::create_dir_all(p); }
+if let Some(p) = passwd.parent() {
+let _ = fs::create_dir_all(p);
+}
 let content = fs::read_to_string(&passwd).unwrap_or_default();
 if !content.lines().any(|l| l.starts_with(&format!("{}:", user))) {
 let entry = format!("{}:x:{}:{}:{}:/home/{}:/bin/bash\n", user, uid, gid, user, user);
-fs::OpenOptions::new().create(true).append(true).open(&passwd)?
+fs::OpenOptions::new()
+.create(true)
+.append(true)
+.open(&passwd)?
 .write_all(entry.as_bytes())?;
 }
 let group = rootfs.join("etc/group");
-if let Some(p) = group.parent() { let _ = fs::create_dir_all(p); }
+if let Some(p) = group.parent() {
+let _ = fs::create_dir_all(p);
+}
 let g = fs::read_to_string(&group).unwrap_or_default();
 if !g.lines().any(|l| l.starts_with(&format!("{}:", user))) {
-fs::OpenOptions::new().create(true).append(true).open(&group)?
+fs::OpenOptions::new()
+.create(true)
+.append(true)
+.open(&group)?
 .write_all(format!("{}:x:{}:\n", user, gid).as_bytes())?;
 }
 let home = rootfs.join(format!("home/{}", user));
@@ -349,25 +399,45 @@ let mut skip_until_end_marker = false;
 let mut skip_old_remaining: i32 = 0;
 for line in content.lines() {
 let t = line.trim();
-if t == HN_START { skip_until_end_marker = true; continue; }
-if t == HN_END   { skip_until_end_marker = false; continue; }
-if skip_until_end_marker { continue; }
+if t == HN_START {
+skip_until_end_marker = true;
+continue;
+}
+if t == HN_END {
+skip_until_end_marker = false;
+continue;
+}
+if skip_until_end_marker {
+continue;
+}
 // Old-style block from previous builds
-if t == "# XoDos-Ark hostname override" { skip_old_remaining = 40; continue; }
+if t == "# XoDos-Ark hostname override" {
+skip_old_remaining = 40;
+continue;
+}
 if skip_old_remaining > 0 {
 skip_old_remaining -= 1;
-// Stop skipping early on lines that clearly belong to user config.
-let looks_like_ours =
-t.is_empty()
-|| t == "fi" || t == "esac" || t == "}" || t == ";;"
-|| t.starts_with("if ") || t.starts_with("elif ") || t.starts_with("else")
-|| t.starts_with("case ") || t.starts_with("export ")
-|| t.starts_with("HOSTNAME") || t.starts_with("PS1")
-|| t.starts_with("PROMPT_COMMAND") || t.starts_with("xodos2")
+let looks_like_ours = t.is_empty()
+|| t == "fi"
+|| t == "esac"
+|| t == "}"
+|| t == ";;"
+|| t.starts_with("if ")
+|| t.starts_with("elif ")
+|| t.starts_with("else")
+|| t.starts_with("case ")
+|| t.starts_with("export ")
+|| t.starts_with("HOSTNAME")
+|| t.starts_with("PS1")
+|| t.starts_with("PROMPT_COMMAND")
+|| t.starts_with("xodos2")
 || t.starts_with("hostname")
-|| t.starts_with("'\h'") || t.starts_with("'\H'")
-|| t.contains("HOSTNAME") || t.contains("_xodos2_fix_ps1")
-|| t.contains("PS1=") || t.contains("PROMPT_COMMAND=")
+|| t.starts_with("'\h'")
+|| t.starts_with("'\H'")
+|| t.contains("HOSTNAME")
+|| t.contains("_xodos2_fix_ps1")
+|| t.contains("PS1=")
+|| t.contains("PROMPT_COMMAND=")
 || t.starts_with('#');
 if !looks_like_ours {
 skip_old_remaining = 0;
@@ -385,12 +455,20 @@ out
 fn install_hostname_block(path: &Path, new_block: &str) {
 let existing = fs::read_to_string(path).unwrap_or_default();
 let mut cleaned = strip_hostname_block(&existing);
-if !cleaned.is_empty() && !cleaned.ends_with('\n') { cleaned.push('\n'); }
-cleaned.push_str(HN_START); cleaned.push('\n');
+if !cleaned.is_empty() && !cleaned.ends_with('\n') {
+cleaned.push('\n');
+}
+cleaned.push_str(HN_START);
+cleaned.push('\n');
 cleaned.push_str(new_block);
-if !new_block.ends_with('\n') { cleaned.push('\n'); }
-cleaned.push_str(HN_END); cleaned.push('\n');
-if let Some(p) = path.parent() { let _ = fs::create_dir_all(p); }
+if !new_block.ends_with('\n') {
+cleaned.push('\n');
+}
+cleaned.push_str(HN_END);
+cleaned.push('\n');
+if let Some(p) = path.parent() {
+let _ = fs::create_dir_all(p);
+}
 let _ = fs::write(path, cleaned);
 }
 fn inject_hostname_profile(
@@ -417,8 +495,7 @@ let _ = fs::create_dir_all(&user_home);
 install_hostname_block(&user_home.join(".bashrc"), HOSTNAME_BLOCK);
 let profile = user_home.join(".profile");
 if !profile.exists() {
-let _ = fs::write(&profile,
-"if [ -f ~/.bashrc ]; then . ~/.bashrc; fi\n");
+let _ = fs::write(&profile, "if [ -f ~/.bashrc ]; then . ~/.bashrc; fi\n");
 }
 }
 // 5. Host home — only when shared_home is on, because the bind shadows
@@ -428,8 +505,7 @@ let _ = fs::create_dir_all(hh);
 install_hostname_block(&hh.join(".bashrc"), HOSTNAME_BLOCK);
 let profile = hh.join(".profile");
 if !profile.exists() {
-let _ = fs::write(&profile,
-"if [ -f ~/.bashrc ]; then . ~/.bashrc; fi\n");
+let _ = fs::write(&profile, "if [ -f ~/.bashrc ]; then . ~/.bashrc; fi\n");
 }
 }
 }
@@ -441,14 +517,24 @@ let sysdata_dir = rootfs.parent().context("rootfs parent")?.join("sysdata");
 fs::create_dir_all(&sysdata_dir)?;
 let _ = fs::set_permissions(&sysdata_dir, PermissionsExt::from_mode(0o700));
 fs::create_dir_all(rootfs.join("sys/.empty"))?;
-let w = |p: &Path, c: &str| { if !p.exists() { let _ = fs::write(p, c); } };
+let w = |p: &Path, c: &str| {
+if !p.exists() {
+let _ = fs::write(p, c);
+}
+};
 w(&sysdata_dir.join("loadavg"), "0.12 0.07 0.02 2/165 765\n");
-w(&sysdata_dir.join("stat"),
-"cpu  1957 0 2877 93280 262 342 254 87 0 0\nctxt 140223\nbtime 1680020856\nprocesses 772\nprocs_running 2\nprocs_blocked 0\n");
+w(
+&sysdata_dir.join("stat"),
+"cpu  1957 0 2877 93280 262 342 254 87 0 0\nctxt 140223\nbtime 1680020856\nprocesses 772\nprocs_running 2\nprocs_blocked 0\n",
+);
 w(&sysdata_dir.join("uptime"), "124.08 932.80\n");
-w(&sysdata_dir.join("version"),
-&format!("Linux version {} (proot@xodos2) (gcc 13.3.0) {}\n",
-DEFAULT_FAKE_KERNEL_RELEASE, DEFAULT_FAKE_KERNEL_VERSION));
+w(
+&sysdata_dir.join("version"),
+&format!(
+"Linux version {} (proot@xodos2) (gcc 13.3.0) {}\n",
+DEFAULT_FAKE_KERNEL_RELEASE, DEFAULT_FAKE_KERNEL_VERSION
+),
+);
 w(&sysdata_dir.join("vmstat"), "nr_free_pages 1743136\n");
 w(&sysdata_dir.join("sysctl_entry_cap_last_cap"), "40\n");
 w(&sysdata_dir.join("sysctl_inotify_max_user_watches"), "4096\n");
@@ -476,7 +562,9 @@ if !readable {
 let fake_file = sysdata_dir.join(fake);
 if fake_file.exists() {
 binds.push(CString::new(format!(
-"--bind={}:{}", fake_file.display(), real
+"--bind={}:{}",
+fake_file.display(),
+real
 ))?);
 }
 }
@@ -495,26 +583,34 @@ vec![
 ]
 } else {
 vec![
-("/usr/bin/bash", false), ("/bin/bash", false),
-("/usr/bin/sh", false),   ("/bin/sh", false),
-("/usr/bin/dash", false), ("/bin/dash", false),
-("/usr/bin/ash", false),  ("/bin/ash", false),
+("/usr/bin/bash", false),
+("/bin/bash", false),
+("/usr/bin/sh", false),
+("/bin/sh", false),
+("/usr/bin/dash", false),
+("/bin/dash", false),
+("/usr/bin/ash", false),
+("/bin/ash", false),
 ]
 };
 for (p, b) in candidates {
-if path_exists_in_rootfs(rootfs, p) { return Some((p, b)); }
+if path_exists_in_rootfs(rootfs, p) {
+return Some((p, b));
+}
 }
 if path_exists_in_rootfs(rootfs, "/usr/bin/busybox") {
 Some(("/usr/bin/busybox", true))
 } else if path_exists_in_rootfs(rootfs, "/bin/busybox") {
 Some(("/bin/busybox", true))
-} else { None }
+} else {
+None
+}
 }
 fn build_native_args() -> Result<(Vec, Vec)> {
 let ctx = get_application_context()?;
 let prefix_str = ctx.data_dir.join("usr").to_string_lossy().into_owned();
-let home_dir   = format!("{}/home", ctx.data_dir.display());
-let tmp_dir    = format!("{}/tmp", prefix_str);
+let home_dir = format!("{}/home", ctx.data_dir.display());
+let tmp_dir = format!("{}/tmp", prefix_str);
 let _ = fs::create_dir_all(&tmp_dir);
 let _ = fs::create_dir_all(&home_dir);
 #[cfg(target_pointer_width = "64")]
@@ -522,7 +618,7 @@ let linker = "/system/bin/linker64";
 #[cfg(target_pointer_width = "32")]
 let linker = "/system/bin/linker";
 let bash = format!("{}/bin/bash", prefix_str);
-let sh   = format!("{}/bin/sh", prefix_str);
+let sh = format!("{}/bin/sh", prefix_str);
 // Direct execve works on all Android versions when targetSdkVersion == 26.
 let use_linker = needs_linker_trampoline();
 let (shell_path, use_linker) = if Path::new(&bash).exists() {
@@ -539,7 +635,7 @@ argv.push(CString::new(linker).unwrap());
 argv.push(CString::new(shell_path.as_str()).unwrap());
 argv.push(CString::new("-l").unwrap());
 argv.push(CString::new("-i").unwrap());
-// ── Build LD_PRELOAD safely without clobbering existing preloads ──
+// Build LD_PRELOAD safely without clobbering existing preloads
 let mut preloads: Vec = std::env::var("LD_PRELOAD")
 .unwrap_or_default()
 .split(':')
@@ -556,7 +652,11 @@ Some(termux_exec_preload)
 None
 };
 if let Some(lib) = exec_lib {
-if !preloads.iter().any(|p| p == &lib || p.ends_with("libtermux-exec.so") || p.ends_with("libtermux-exec-ld-preload.so")) {
+if !preloads.iter().any(|p| {
+p == &lib
+|| p.ends_with("libtermux-exec.so")
+|| p.ends_with("libtermux-exec-ld-preload.so")
+}) {
 preloads.push(lib);
 }
 }
@@ -574,10 +674,13 @@ CString::new("LANG=C.UTF-8").unwrap(),
 if !preloads.is_empty() {
 env.push(CString::new(format!("LD_PRELOAD={}", preloads.join(":"))).unwrap());
 }
-// Preserve active session variables (DISPLAY, WAYLAND_DISPLAY, Chameleon, Vulkan, EGL, D-Bus)
-// if already set in the parent process, defaulting DISPLAY to :0 only when neither is set.
-let has_wayland = std::env::var("WAYLAND_DISPLAY").map(|v| !v.is_empty()).unwrap_or(false);
-let has_x11 = std::env::var("DISPLAY").map(|v| !v.is_empty()).unwrap_or(false);
+// Preserve active session variables if already set in parent process
+let has_wayland = std::env::var("WAYLAND_DISPLAY")
+.map(|v| !v.is_empty())
+.unwrap_or(false);
+let has_x11 = std::env::var("DISPLAY")
+.map(|v| !v.is_empty())
+.unwrap_or(false);
 if !has_wayland && !has_x11 {
 env.push(CString::new("DISPLAY=:0").unwrap());
 }
@@ -590,7 +693,7 @@ if k == "DISPLAY"
 || k == "LD_LIBRARY_PATH"
 || k.starts_with("CHAMELEON_")
 || k.starts_with("VK_")
-|| k.starts_with("_EGL")
+|| k.starts_with("__EGL")
 || k == "ANDROID_ART_ROOT"
 || k == "ANDROID_I18N_ROOT"
 || k == "ANDROID_TZDATA_ROOT"
@@ -631,7 +734,9 @@ argv.push(CString::new("-r").unwrap());
 argv.push(CString::new(rootfs.to_string_lossy().as_bytes())?);
 let kernel = if opts.kernel_release.trim().is_empty() {
 format!("{} {}", DEFAULT_FAKE_KERNEL_RELEASE, DEFAULT_FAKE_KERNEL_VERSION)
-} else { opts.kernel_release.clone() };
+} else {
+opts.kernel_release.clone()
+};
 argv.push(CString::new(format!("--kernel-release={}", kernel)).unwrap());
 if !opts.no_link2symlink {
 argv.push(CString::new("-L").unwrap());
@@ -664,7 +769,9 @@ argv.push(CString::new("--bind=/storage").unwrap());
 // Hostname: fake /etc/hostname (create target if missing) + /proc entry
 let host_home_path = if opts.shared_home && !termux_detected {
 Some(PathBuf::from("/data/data/app.xodos2/files/home"))
-} else { None };
+} else {
+None
+};
 let guest_etc_hostname = rootfs.join("etc/hostname");
 if !guest_etc_hostname.exists() {
 let _ = fs::create_dir_all(guest_etc_hostname.parent().unwrap_or(Path::new("/")));
@@ -672,18 +779,16 @@ let _ = fs::write(&guest_etc_hostname, "\n");
 }
 let fake_hn = write_fake_hostname(&ctx.data_dir, cid, &opts.hostname);
 argv.push(CString::new(format!(
-"--bind={}:/etc/hostname", fake_hn.display()
+"--bind={}:/etc/hostname",
+fake_hn.display()
 ))?);
 argv.push(CString::new(format!(
-"--bind={}:/proc/sys/kernel/hostname", fake_hn.display()
+"--bind={}:/proc/sys/kernel/hostname",
+fake_hn.display()
 ))?);
 // Install dynamic hostname snippet everywhere the shell might source
-inject_hostname_profile(
-rootfs,
-&effective_user,
-host_home_path.as_deref(),
-);
-// Home bind — ONLY when shared_home=true (fixes the "always bound" bug)
+inject_hostname_profile(rootfs, &effective_user, host_home_path.as_deref());
+// Home bind — ONLY when shared_home=true
 if termux_detected {
 if opts.shared_home {
 let host_home = Path::new("/data/data/app.xodos2/files/home");
@@ -697,10 +802,15 @@ host_home.display()
 } else if opts.shared_home {
 let host_home = Path::new("/data/data/app.xodos2/files/home");
 let _ = fs::create_dir_all(host_home);
-let guest_home = if effective_user == "root" { "/root".to_string() }
-else { format!("/home/{}", effective_user) };
+let guest_home = if effective_user == "root" {
+"/root".to_string()
+} else {
+format!("/home/{}", effective_user)
+};
 argv.push(CString::new(format!(
-"--bind={}:{}", host_home.display(), guest_home
+"--bind={}:{}",
+host_home.display(),
+guest_home
 ))?);
 }
 // GPU
@@ -729,7 +839,9 @@ argv.push(CString::new(format!("--bind={}:/run/xodos2-virgl", virgl_rt.display()
 let pulse_rt = host_pulse_runtime_dir(&ctx.data_dir);
 let _ = fs::create_dir_all(&pulse_rt);
 argv.push(CString::new(format!(
-"--bind={}:{}", pulse_rt.display(), GUEST_PULSE_RUNTIME_MOUNT
+"--bind={}:{}",
+pulse_rt.display(),
+GUEST_PULSE_RUNTIME_MOUNT
 ))?);
 let pulse_frag = write_pulse_guest_client_fragment(&ctx.data_dir);
 argv.push(CString::new(format!(
@@ -771,16 +883,24 @@ argv.push(CString::new(format!("--bind={}:{}", a, b)).unwrap());
 }
 // Fake proc + SELinux
 if !opts.minimal {
-for b in fake_proc_bindings(&sysdata_dir)? { argv.push(b); }
+for b in fake_proc_bindings(&sysdata_dir)? {
+argv.push(b);
+}
 argv.push(CString::new(format!(
-"--bind={}/sys/.empty:/sys/fs/selinux", rootfs.display()
+"--bind={}/sys/.empty:/sys/fs/selinux",
+rootfs.display()
 ))?);
 }
 // Extra Android dirs
 if !opts.isolated && !opts.minimal {
 for p in [
-"/vendor", "/odm", "/product", "/system_ext",
-"/linkerconfig/ld.config.txt", "/plat_property_contexts", "/property_contexts",
+"/vendor",
+"/odm",
+"/product",
+"/system_ext",
+"/linkerconfig/ld.config.txt",
+"/plat_property_contexts",
+"/property_contexts",
 ] {
 if Path::new(p).exists() {
 argv.push(CString::new(format!("--bind={}", p)).unwrap());
@@ -790,7 +910,9 @@ argv.push(CString::new(format!("--bind={}", p)).unwrap());
 // User binds
 for b in &opts.binds {
 let b = b.trim();
-if b.is_empty() { continue; }
+if b.is_empty() {
+continue;
+}
 argv.push(CString::new(format!("--bind={}", b))?);
 }
 // resolv.conf + hosts
@@ -802,14 +924,23 @@ let _ = fs::write(&resolv, "nameserver 8.8.8.8\nnameserver 1.1.1.1\n");
 let hosts = rootfs.join("etc/hosts");
 if !hosts.exists() {
 let _ = fs::create_dir_all(hosts.parent().unwrap_or(Path::new("/")));
-let _ = fs::write(&hosts,
+let _ = fs::write(
+&hosts,
 "127.0.0.1 localhost.localdomain localhost\n
-::1 localhost.localdomain localhost ip6-localhost ip6-loopback\n");
+::1 localhost.localdomain localhost ip6-localhost ip6-loopback\n",
+);
 }
 // cwd
-let default_cwd = if effective_user == "root" { "/root".to_string() }
-else { format!("/home/{}", effective_user) };
-let cwd = if opts.cwd.trim().is_empty() { default_cwd } else { opts.cwd.trim().to_string() };
+let default_cwd = if effective_user == "root" {
+"/root".to_string()
+} else {
+format!("/home/{}", effective_user)
+};
+let cwd = if opts.cwd.trim().is_empty() {
+default_cwd
+} else {
+opts.cwd.trim().to_string()
+};
 argv.push(CString::new(format!("--cwd={}", cwd))?);
 // Shell
 if is_busybox {
@@ -837,7 +968,8 @@ env.push(CString::new(format!("USER={}", effective_user))?);
 env.push(CString::new(format!("LOGNAME={}", effective_user))?);
 env.push(CString::new(format!("HOSTNAME={}", opts.hostname.trim()))?);
 env.push(CString::new(format!(
-"PATH={}", if termux_detected {
+"PATH={}",
+if termux_detected {
 "/data/data/com.termux/files/usr/bin:/data/data/com.termux/files/usr/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/system/bin"
 } else {
 "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/system/bin:/data/data/app.xodos2/files/usr/bin"
@@ -859,7 +991,9 @@ env.push(CString::new("ENV=/root/.bashrc").unwrap());
 }
 for e in &opts.envs {
 let e = e.trim();
-if e.is_empty() || !e.contains('=') { continue; }
+if e.is_empty() || !e.contains('=') {
+continue;
+}
 env.push(CString::new(e)?);
 }
 Ok((argv, env))
@@ -878,18 +1012,28 @@ return build_proot_args(rootfs, shell, busybox, opts);
 }
 build_native_args()
 }
-pub struct ChildProcess { pub pid: Pid }
+pub struct ChildProcess {
+pub pid: Pid,
+}
 impl Drop for ChildProcess {
 fn drop(&mut self) {
 let _ = nix::sys::signal::kill(self.pid, nix::sys::signal::Signal::SIGTERM);
 }
 }
 fn fork_pty_with_argv(
-argv: Vec, env: Vec, rows: u16, cols: u16,
+argv: Vec,
+env: Vec,
+rows: u16,
+cols: u16,
 ) -> Result<(ChildProcess, File, Box<dyn Write + Send>, RawFd)> {
 let a: Vec<&CStr> = argv.iter().map(|s| s.as_c_str()).collect();
 let e: Vec<&CStr> = env.iter().map(|s| s.as_c_str()).collect();
-let ws = Winsize { ws_row: rows.max(1), ws_col: cols.max(1), ws_xpixel: 0, ws_ypixel: 0 };
+let ws = Winsize {
+ws_row: rows.max(1),
+ws_col: cols.max(1),
+ws_xpixel: 0,
+ws_ypixel: 0,
+};
 let r = unsafe { forkpty(Some(&ws), None).context("forkpty failed")? };
 match r {
 ForkptyResult::Child => {
@@ -918,28 +1062,37 @@ Ok((ChildProcess { pid: child }, rd, Box::new(wr), wr_fd))
 }
 }
 pub fn fork_pty_shell_in_rootfs(
-rootfs: &Path, rows: u16, cols: u16,
+rootfs: &Path,
+rows: u16,
+cols: u16,
 ) -> Result<(ChildProcess, File, Box<dyn Write + Send>, RawFd)> {
 let opts = load_proot_options_for(rootfs);
 let (argv, env) = build_exec_args(rootfs, &opts)?;
 fork_pty_with_argv(argv, env, rows, cols)
 }
 pub fn fork_pty_native_shell(
-rows: u16, cols: u16,
+rows: u16,
+cols: u16,
 ) -> Result<(ChildProcess, File, Box<dyn Write + Send>, RawFd)> {
 let (argv, env) = build_native_args()?;
 fork_pty_with_argv(argv, env, rows, cols)
 }
 pub(super) fn path_exists_in_rootfs(rootfs: &Path, rel: &str) -> bool {
 let full = rootfs.join(rel.trim_start_matches('/'));
-if full.exists() { return true; }
+if full.exists() {
+return true;
+}
 if full.is_symlink() {
 if let Ok(t) = fs::read_link(&full) {
 let r = if t.is_relative() {
 full.parent().unwrap_or(Path::new("/")).join(t)
 } else {
 let ts = t.to_string_lossy();
-rootfs.join(if ts.starts_with('/') { &ts[1..] } else { ts.as_ref() })
+rootfs.join(if ts.starts_with('/') {
+&ts[1..]
+} else {
+ts.as_ref()
+})
 };
 return r.exists();
 }
