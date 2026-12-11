@@ -47,13 +47,15 @@ fn android_api_level() -> i32 {
     }
 }
 
-/// XoDos Ark targets SDK 26 (targetSdkVersion = 26), where Android allows
+//// XoDos Ark targets SDK 26 (targetSdkVersion = 26), where Android allows
 /// direct `execve()` from writable app data directories on all Android
 /// versions. Skipping `/system/bin/linker64` preserves native Bionic
 /// linker namespace initialization for `libtermux-platform-ns.so`.
+#[allow(dead_code)]
 fn needs_linker_trampoline() -> bool {
     false
 }
+
 
 // ==========================================================================
 // ProotOptions
@@ -606,107 +608,120 @@ Some(("/bin/busybox", true))
 None
 }
 }
-fn build_native_args() -> Result<(Vec, Vec)> {
-let ctx = get_application_context()?;
-let prefix_str = ctx.data_dir.join("usr").to_string_lossy().into_owned();
-let home_dir = format!("{}/home", ctx.data_dir.display());
-let tmp_dir = format!("{}/tmp", prefix_str);
-let _ = fs::create_dir_all(&tmp_dir);
-let _ = fs::create_dir_all(&home_dir);
-#[cfg(target_pointer_width = "64")]
-let linker = "/system/bin/linker64";
-#[cfg(target_pointer_width = "32")]
-let linker = "/system/bin/linker";
-let bash = format!("{}/bin/bash", prefix_str);
-let sh = format!("{}/bin/sh", prefix_str);
-// Direct execve works on all Android versions when targetSdkVersion == 26.
-let use_linker = needs_linker_trampoline();
-let (shell_path, use_linker) = if Path::new(&bash).exists() {
-(bash, use_linker)
-} else if Path::new(&sh).exists() {
-(sh, use_linker)
-} else {
-("/system/bin/sh".to_string(), false)
-};
-let mut argv: Vec = Vec::new();
-if use_linker {
-argv.push(CString::new(linker).unwrap());
+fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
+    let ctx = get_application_context()?;
+    let prefix_str = ctx.data_dir.join("usr").to_string_lossy().into_owned();
+    let home_dir = format!("{}/home", ctx.data_dir.display());
+    let tmp_dir = format!("{}/tmp", prefix_str);
+    let _ = fs::create_dir_all(&tmp_dir);
+    let _ = fs::create_dir_all(&home_dir);
+
+    #[cfg(target_pointer_width = "64")]
+    let linker = "/system/bin/linker64";
+    #[cfg(target_pointer_width = "32")]
+    let linker = "/system/bin/linker";
+
+    let bash = format!("{}/bin/bash", prefix_str);
+    let sh = format!("{}/bin/sh", prefix_str);
+
+    // Direct execve works on all Android versions when targetSdkVersion == 26.
+    let use_linker = needs_linker_trampoline();
+
+    let (shell_path, use_linker) = if Path::new(&bash).exists() {
+        (bash, use_linker)
+    } else if Path::new(&sh).exists() {
+        (sh, use_linker)
+    } else {
+        ("/system/bin/sh".to_string(), false)
+    };
+
+    let mut argv: Vec<CString> = Vec::new();
+    if use_linker {
+        argv.push(CString::new(linker).unwrap());
+    }
+    argv.push(CString::new(shell_path.as_str()).unwrap());
+    argv.push(CString::new("-l").unwrap());
+    argv.push(CString::new("-i").unwrap());
+
+    // Build LD_PRELOAD safely without clobbering existing preloads
+    let mut preloads: Vec<String> = std::env::var("LD_PRELOAD")
+        .unwrap_or_default()
+        .split(':')
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .collect();
+
+    let termux_exec = format!("{}/lib/libtermux-exec.so", prefix_str);
+    let termux_exec_preload = format!("{}/lib/libtermux-exec-ld-preload.so", prefix_str);
+    let exec_lib = if Path::new(&termux_exec).exists() {
+        Some(termux_exec)
+    } else if Path::new(&termux_exec_preload).exists() {
+        Some(termux_exec_preload)
+    } else {
+        None
+    };
+    if let Some(lib) = exec_lib {
+        if !preloads.iter().any(|p| {
+            p == &lib
+                || p.ends_with("libtermux-exec.so")
+                || p.ends_with("libtermux-exec-ld-preload.so")
+        }) {
+            preloads.push(lib);
+        }
+    }
+
+    let mut env: Vec<CString> = vec![
+        CString::new("ANDROID_ROOT=/system").unwrap(),
+        CString::new("ANDROID_DATA=/data").unwrap(),
+        CString::new("EXTERNAL_STORAGE=/sdcard").unwrap(),
+        CString::new(format!("PREFIX={}", prefix_str)).unwrap(),
+        CString::new(format!("HOME={}", home_dir)).unwrap(),
+        CString::new(format!("TMPDIR={}", tmp_dir)).unwrap(),
+        CString::new(format!("PATH={}/bin:/system/bin:/system/xbin", prefix_str)).unwrap(),
+        CString::new("TERM=xterm-256color").unwrap(),
+        CString::new("LANG=C.UTF-8").unwrap(),
+    ];
+
+    if !preloads.is_empty() {
+        env.push(CString::new(format!("LD_PRELOAD={}", preloads.join(":"))).unwrap());
+    }
+
+    // Preserve active session variables if already set in parent process
+    let has_wayland = std::env::var("WAYLAND_DISPLAY")
+        .map(|v| !v.is_empty())
+        .unwrap_or(false);
+    let has_x11 = std::env::var("DISPLAY")
+        .map(|v| !v.is_empty())
+        .unwrap_or(false);
+    if !has_wayland && !has_x11 {
+        env.push(CString::new("DISPLAY=:0").unwrap());
+    }
+
+    for (k, v) in std::env::vars() {
+        if k == "DISPLAY"
+            || k == "WAYLAND_DISPLAY"
+            || k == "XDG_RUNTIME_DIR"
+            || k == "XDG_SESSION_TYPE"
+            || k == "DBUS_SESSION_BUS_ADDRESS"
+            || k == "LD_LIBRARY_PATH"
+            || k.starts_with("CHAMELEON_")
+            || k.starts_with("VK_")
+            || k.starts_with("__EGL")
+            || k == "ANDROID_ART_ROOT"
+            || k == "ANDROID_I18N_ROOT"
+            || k == "ANDROID_TZDATA_ROOT"
+            || k == "ANDROID_RUNTIME_ROOT"
+            || k == "BOOTCLASSPATH"
+        {
+            if let Ok(cs) = CString::new(format!("{}={}", k, v)) {
+                env.push(cs);
+            }
+        }
+    }
+
+    Ok((argv, env))
 }
-argv.push(CString::new(shell_path.as_str()).unwrap());
-argv.push(CString::new("-l").unwrap());
-argv.push(CString::new("-i").unwrap());
-// Build LD_PRELOAD safely without clobbering existing preloads
-let mut preloads: Vec = std::env::var("LD_PRELOAD")
-.unwrap_or_default()
-.split(':')
-.filter(|s| !s.is_empty())
-.map(|s| s.to_string())
-.collect();
-let termux_exec = format!("{}/lib/libtermux-exec.so", prefix_str);
-let termux_exec_preload = format!("{}/lib/libtermux-exec-ld-preload.so", prefix_str);
-let exec_lib = if Path::new(&termux_exec).exists() {
-Some(termux_exec)
-} else if Path::new(&termux_exec_preload).exists() {
-Some(termux_exec_preload)
-} else {
-None
-};
-if let Some(lib) = exec_lib {
-if !preloads.iter().any(|p| {
-p == &lib
-|| p.ends_with("libtermux-exec.so")
-|| p.ends_with("libtermux-exec-ld-preload.so")
-}) {
-preloads.push(lib);
-}
-}
-let mut env: Vec = vec![
-CString::new("ANDROID_ROOT=/system").unwrap(),
-CString::new("ANDROID_DATA=/data").unwrap(),
-CString::new("EXTERNAL_STORAGE=/sdcard").unwrap(),
-CString::new(format!("PREFIX={}", prefix_str)).unwrap(),
-CString::new(format!("HOME={}", home_dir)).unwrap(),
-CString::new(format!("TMPDIR={}", tmp_dir)).unwrap(),
-CString::new(format!("PATH={}/bin:/system/bin:/system/xbin", prefix_str)).unwrap(),
-CString::new("TERM=xterm-256color").unwrap(),
-CString::new("LANG=C.UTF-8").unwrap(),
-];
-if !preloads.is_empty() {
-env.push(CString::new(format!("LD_PRELOAD={}", preloads.join(":"))).unwrap());
-}
-// Preserve active session variables if already set in parent process
-let has_wayland = std::env::var("WAYLAND_DISPLAY")
-.map(|v| !v.is_empty())
-.unwrap_or(false);
-let has_x11 = std::env::var("DISPLAY")
-.map(|v| !v.is_empty())
-.unwrap_or(false);
-if !has_wayland && !has_x11 {
-env.push(CString::new("DISPLAY=:0").unwrap());
-}
-for (k, v) in std::env::vars() {
-if k == "DISPLAY"
-|| k == "WAYLAND_DISPLAY"
-|| k == "XDG_RUNTIME_DIR"
-|| k == "XDG_SESSION_TYPE"
-|| k == "DBUS_SESSION_BUS_ADDRESS"
-|| k == "LD_LIBRARY_PATH"
-|| k.starts_with("CHAMELEON_")
-|| k.starts_with("VK_")
-|| k.starts_with("__EGL")
-|| k == "ANDROID_ART_ROOT"
-|| k == "ANDROID_I18N_ROOT"
-|| k == "ANDROID_TZDATA_ROOT"
-|| k == "ANDROID_RUNTIME_ROOT"
-|| k == "BOOTCLASSPATH"
-{
-if let Ok(cs) = CString::new(format!("{}={}", k, v)) {
-env.push(cs);
-}
-}
-}
-Ok((argv, env))
-}
+
 // ==========================================================================
 // build_proot_args
 // ==========================================================================
