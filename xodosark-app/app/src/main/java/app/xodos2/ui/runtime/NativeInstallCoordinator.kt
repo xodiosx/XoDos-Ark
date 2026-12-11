@@ -809,10 +809,10 @@ private fun writeNativeEnvironmentHook(context: Context) {
     export FAKE_EVDEV_DIR=${'$'}PREFIX/tmp/fake-input
    . ${'$'}PREFIX/opt/drv
 lbfakeinput=${'$'}PREFIX/lib/sdl2_fakeinput.so
-if [ -e ${'$'}lbfakeinput ]; then
-unset LD_PRELOAD
+if [ -e ${'$'}lbfakeinput ] && [ ${'$'}FAKEINPUT ]; then
+#unset LD_PRELOAD
 
-LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so:${'$'}LD_PRELOAD
+export LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so:${'$'}LD_PRELOAD
 fi
            export NATIVE=1
             
