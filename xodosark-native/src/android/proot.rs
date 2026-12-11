@@ -292,7 +292,7 @@ fn write_guest_profile_fragment(data_dir: &Path) -> PathBuf {
     path
 }
 
-Use code with caution.
+
 /// Per-container fake hostname path. Kotlin (saveProotOptions) also writes
 /// to this same file so a running shell picks up the change on its next
 /// prompt, without spawning a new session.
@@ -432,8 +432,8 @@ let looks_like_ours = t.is_empty()
 || t.starts_with("PROMPT_COMMAND")
 || t.starts_with("xodos2")
 || t.starts_with("hostname")
-|| t.starts_with("'\h'")
-|| t.starts_with("'\H'")
+|| t.starts_with(r"'\h'")
+|| t.starts_with(r"'\H'")
 || t.contains("HOSTNAME")
 || t.contains("_xodos2_fix_ps1")
 || t.contains("PS1=")
