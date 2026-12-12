@@ -1,7 +1,5 @@
 package app.xodos2.ui
 
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 
 import app.xodos2.ui.glass.GlassButton
 import androidx.compose.material.icons.filled.Close
@@ -120,7 +118,7 @@ private val WINE_NATIVE_DEPENDENCIES = listOf(
     "fontconfig", "freetype", "glib", "zlib",  "hangover-libwow64fex", "hangover-libarm64ecfex", "hangover-wowbox64", "7zip", "zstd", "gnutls",
     "openssl", "openal-soft", "gstreamer", "virglrenderer-venus",
     "angle-android", "pulseaudio", "libsndfile", "alsa-lib", "libevdev",
-    "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "sdl2", "libntsync-android",
+    "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "sdl2r", "libntsync-android",
     "vulkan-wrapper", "malig57-vulkan-panvcake", "mesa-vulkan-icd-virtio-dri3", "gst-plugins-base", "gst-plugins-good", "gst-plugins-bad", "gst-plugins-ugly", "gst-libav"
 )
 
@@ -867,20 +865,6 @@ fun prepareX11Backend() {
     AppLogger.log("X11 backend prepared")
 }
 
-// hide keyboard 
-fun hideKeyboardAndClearInsets(context: Context) {
-    val activity = context as? Activity ?: return
-    val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-    val view = activity.window.decorView
-    
-    // 1. Hide the software keyboard
-    imm?.hideSoftInputFromWindow(view.windowToken, 0)
-    
-    // 2. Explicitly hide the IME insets to force the reserved space to collapse
-    ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
-}
-
-
     fun enterArchWaylandDesktop() {
         if (!DisplayOrchestrator.prepareWaylandRuntimeAndStartServer(context, waylandRuntimeDir)) {
             menuOpen = false
@@ -1121,29 +1105,25 @@ fun openX11Settings() {
 
 fun runWineDesktopFromEnv() {
     scope.launch {
-        // 1. Close the drawer
         drawerState.close()
 
-        // 2. Make sure the Wine terminal session exists
-        if (!NativeBridge.isSessionAlive(TerminalSessionIds.WINE_TERMINAL)) {
+        // Use the session the user is actually looking at
+        val targetSession = terminalSessionState.activeSessionId
+
+        if (!NativeBridge.isSessionAlive(targetSession)) {
             NativeBridge.spawnSessionInRootfs(
-                TerminalSessionIds.WINE_TERMINAL, 80, 24,
-                TerminalSessionIds.rootfsKindForNativeId(TerminalSessionIds.WINE_TERMINAL)
+                targetSession, 80, 24,
+                TerminalSessionIds.rootfsKindForNativeId(targetSession)
             )
             delay(300)
         }
 
-        // 3. Run xfex (sources env, starts wineserver, shows launcher)
         NativeBridge.writeInput(
-            TerminalSessionIds.WINE_TERMINAL,
+            targetSession,
             "xfex\n".toByteArray()
         )
 
-        // 4. Give Wine a moment to initialize
         delay(2000)
-
-        // 5. Open X11 (this runs the Wine desktop startup script
-        //    and switches to MainActivity's X11 view)
         enterWineDesktop()
     }
 }
@@ -4067,12 +4047,7 @@ if (showDistroSelection) {
             archX11ScriptEditorOpen = archX11ScriptEditorOpen,
             onRequestKeyboard = { requestKeyboard() },
             onArchX11ScriptEditorOpenChange = { archX11ScriptEditorOpen = it },
-            onEnterArchX11Desktop = {
-            scope.launch { drawerState.close() }
-    hideKeyboardAndClearInsets(context) 
-    
-             enterArchX11Desktop() 
-            },
+            onEnterArchX11Desktop = { enterArchX11Desktop() },
             onWaylandScriptEditorOpenChange = { waylandScriptEditorOpen = it },
             onEnterWaylandDesktop = { enterArchWaylandDesktop() },
             onEnterTerminal = { enterTerminal() },
@@ -4089,7 +4064,6 @@ if (showDistroSelection) {
             onRestartRequested = { requestAppRestart() },
             onExecuteCommand = { cmd ->
                 NativeBridge.writeInput(terminalSessionState.activeSessionId, "$cmd\n".toByteArray())
-                scope.launch { drawerState.close() }
             },
             onMouseModeSelectLabel = { label ->
                 persistMouseMode(if (label == "Tablet") MOUSE_MODE_TABLET else MOUSE_MODE_TOUCHPAD)
@@ -4122,10 +4096,7 @@ if (showDistroSelection) {
             // ── mandatory first three parameters ──
             debianX11ScriptEditorOpen = debianX11ScriptEditorOpen,
             onDebianX11ScriptEditorOpenChange = { debianX11ScriptEditorOpen = it },
-            onEnterDebianX11Desktop = { 
-            scope.launch { drawerState.close() }
-    hideKeyboardAndClearInsets(context) 
-            enterDebianDesktop() },  
+            onEnterDebianX11Desktop = { enterDebianDesktop() },   // existing function
 
             prefs = prefs,
             drawerState = drawerState,
@@ -4178,7 +4149,6 @@ if (showDistroSelection) {
             onRestartRequested = { requestAppRestart() },
             onExecuteCommand = { cmd ->
                 NativeBridge.writeInput(terminalSessionState.activeSessionId, "$cmd\n".toByteArray())
-                scope.launch { drawerState.close() }
             }
         )
     },
@@ -4189,10 +4159,8 @@ if (showDistroSelection) {
             // ── mandatory first three parameters ──
             wineX11ScriptEditorOpen = wineX11ScriptEditorOpen,
             onWineX11ScriptEditorOpenChange = { wineX11ScriptEditorOpen = it },
-            onEnterWineX11Desktop = { 
-            scope.launch { drawerState.close() }
-    hideKeyboardAndClearInsets(context) 
-            enterWineDesktop() },  
+            onEnterWineX11Desktop = { enterWineDesktop() },   // existing function
+
             prefs = prefs,
             drawerState = drawerState,
             scope = scope,
@@ -4244,7 +4212,6 @@ if (showDistroSelection) {
             onRestartRequested = { requestAppRestart() },
             onExecuteCommand = { cmd ->
                 NativeBridge.writeInput(terminalSessionState.activeSessionId, "$cmd\n".toByteArray())
-                scope.launch { drawerState.close() }
             }
         )
     }
