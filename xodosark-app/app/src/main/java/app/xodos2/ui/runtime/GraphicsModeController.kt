@@ -20,7 +20,7 @@ object GraphicsModeController {
 
     // The library that breaks the VirGL/Venus host. We temporarily rename it.
     private val LIB_ANDROID_PATH = "/data/data/app.xodos2/files/usr/lib/libandroid.so"
-    private val LIB_ANDROID_BACKUP_PATH = "$LIB_ANDROID_PATH.bk"
+    private val LIB_ANDROID_BACKUP_PATH = "$LIB_ANDROID_PATH"
 
     data class Modes(
         val vulkan: String,
