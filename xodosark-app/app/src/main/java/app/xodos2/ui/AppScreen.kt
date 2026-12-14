@@ -362,6 +362,13 @@ var wineDownloadProgress by remember { mutableStateOf(0 to "") }
 var wineDownloadJob by remember { mutableStateOf<Job?>(null) }
 var wineCustomUrl by remember { mutableStateOf("") }
 var wineCustomUrlError by remember { mutableStateOf("") }
+
+
+var showWineMoreComponentsDialog by remember { mutableStateOf(false) }
+var wineReleaseRepoUrl by remember { mutableStateOf("https://github.com/xodiosx/XoDos-Ark/releases") }
+var wineReleaseAssets by remember { mutableStateOf<List<NativeInstallCoordinator.GithubReleaseAsset>>(emptyList()) }
+var wineReleaseFetchState by remember { mutableStateOf(DistroFetchState.LOADING) }
+var wineReleaseError by remember { mutableStateOf<String?>(null) }
 // --- Bootstrap package installation ---
 var bootstrapUri by remember { mutableStateOf<Uri?>(null) }
 var bootstrapInProgress by remember { mutableStateOf(false) }
@@ -2394,7 +2401,6 @@ fun downloadCustomWinComponent(url: String) {
         }
     }
 }
-
 if (showWineDownloadDialog) {
     val busy = wineDownloadInProgress
     AlertDialog(
@@ -2414,36 +2420,25 @@ if (showWineDownloadDialog) {
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (!busy) {
-                    // ── 3 preset download rows ──
+                    // ── 2 preset rows, numbered ──
                     WineDownloadOption(
-                        title = stringResource(R.string.appscreen_wine_components),
+                        title = "1. " + stringResource(R.string.appscreen_wine_components),
                         hint  = stringResource(R.string.appscreen_wine_components_hint),
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/wcomp.tar.xz",
-                                "wcomp.tar.xz",isWineComponents = true
+                                "wcomp.tar.xz", isWineComponents = true
                             )
                         }
                     )
                     Spacer(Modifier.height(12.dp))
                     WineDownloadOption(
-                        title = stringResource(R.string.appscreen_wine_bionic),
+                        title = "2. " + stringResource(R.string.appscreen_wine_bionic),
                         hint  = stringResource(R.string.appscreen_wine_bionic_hint),
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-bio.tar.xz",
-                                "xfex-bio.tar.xz",isWineComponents = false
-                            )
-                        }
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    WineDownloadOption(
-                        title = stringResource(R.string.appscreen_wine_bionic_ntsync),
-                        hint  = stringResource(R.string.appscreen_wine_bionic_ntsync_hint),
-                        onClick = {
-                            downloadAndInstallWine(
-                                "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-ntsync.tar.xz",
-                                "xfex-ntsync.tar.xz",isWineComponents = false
+                                "xfex-bio.tar.xz", isWineComponents = false
                             )
                         }
                     )
@@ -2452,95 +2447,16 @@ if (showWineDownloadDialog) {
                     HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
                     Spacer(Modifier.height(16.dp))
 
-                    // ── Custom URL input ──
-                    OutlinedTextField(
-                        value = wineCustomUrl,
-                        onValueChange = {
-                            wineCustomUrl = it
-                            wineCustomUrlError = ""
-                        },
-                        placeholder = {
-                            FitText(
-                                text = stringResource(R.string.appscreen_wine_custom_url_hint),
-                                color = Color.White.copy(alpha = 0.35f),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxFontSize = 12.sp,
-                                minFontSize = 8.sp,
-                            )
-                        },
-                        isError = wineCustomUrlError.isNotEmpty(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFFC3B6F9),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            cursorColor = Color(0xFFC3B6F9)
-                        )
-                    )
-                    if (wineCustomUrlError.isNotEmpty()) {
-                        Spacer(Modifier.height(4.dp))
-                        FitText(
-                            text = wineCustomUrlError,
-                            color = Color(0xFFFF6B6B),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxFontSize = 12.sp,
-                            minFontSize = 9.sp,
-                        )
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // ── Download from URL ──
+                    // ── Replaces the old NTSYNC row + custom URL block ──
                     GlassButton(
                         onClick = {
-                            val url = wineCustomUrl.trim()
-                            val pattern = Regex(
-                                "^https?://.*\\.(tar\\.xz|tar\\.gz|tgz|7z|zip|tar)$",
-                                RegexOption.IGNORE_CASE
-                            )
-                            if (!pattern.matches(url)) {
-                                wineCustomUrlError = context.getString(R.string.appscreen_wine_custom_url_invalid)
-                            } else {
-                                wineCustomUrlError = ""
-                                downloadCustomWinComponent(url)
-                            }
+                            showWineDownloadDialog = false
+                            showWineMoreComponentsDialog = true
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         FitText(
-                            text = stringResource(R.string.appscreen_wine_custom_download),
-                            color = Color(0xFFC3B6F9),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxFontSize = 14.sp,
-                            minFontSize = 9.sp,
-                        )
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // ── Pick from device ──
-                    GlassButton(
-                        onClick = {
-                            pickWineComponent.launch(
-                                arrayOf(
-                                    "application/x-xz",
-                                    "application/x-tar",
-                                    "application/gzip",
-                                    "application/x-7z-compressed",
-                                    "application/zip",
-                                    "*/*"
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        FitText(
-                            text = stringResource(R.string.appscreen_wine_custom_pick_file),
+                            text = stringResource(R.string.appscreen_install_more_components),
                             color = Color(0xFFC3B6F9),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.bodyMedium,
@@ -2549,7 +2465,6 @@ if (showWineDownloadDialog) {
                         )
                     }
                 } else {
-                    // ── Progress view ──
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -2562,22 +2477,15 @@ if (showWineDownloadDialog) {
                                 trackColor = Color.White.copy(alpha = 0.1f)
                             )
                             Spacer(Modifier.height(8.dp))
-                            FitText(
-                                text = wineDownloadProgress.second,
-                                color = Color.White.copy(alpha = 0.85f),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxFontSize = 14.sp,
-                                minFontSize = 9.sp,
-                            )
-                        } else {
-                            FitText(
-                                text = wineDownloadProgress.second,
-                                color = Color(0xFFFF6B6B),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxFontSize = 14.sp,
-                                minFontSize = 9.sp,
-                            )
                         }
+                        FitText(
+                            text = wineDownloadProgress.second,
+                            color = if (wineDownloadProgress.first >= 0)
+                                Color.White.copy(alpha = 0.85f) else Color(0xFFFF6B6B),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxFontSize = 14.sp,
+                            minFontSize = 9.sp,
+                        )
                     }
                 }
             }
@@ -2591,6 +2499,158 @@ if (showWineDownloadDialog) {
                     wineDownloadProgress = 0 to ""
                 } else {
                     showWineDownloadDialog = false
+                }
+            }) {
+                FitText(
+                    text = stringResource(R.string.appscreen_cancel),
+                    color = if (busy) Color(0xFFFF6B6B) else Color.White.copy(alpha = 0.8f),
+                    fontWeight = if (busy) FontWeight.Bold else FontWeight.Normal,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxFontSize = 14.sp,
+                    minFontSize = 9.sp,
+                )
+            }
+        }
+    )
+}
+
+if (showWineMoreComponentsDialog) {
+    val busy = wineDownloadInProgress
+    AlertDialog(
+        onDismissRequest = { if (!busy) showWineMoreComponentsDialog = false },
+        containerColor = Color.Transparent,
+        modifier = Modifier.glassDialogStyle(),
+        title = {
+            FitText(
+                text = stringResource(R.string.appscreen_install_more_components),
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                maxFontSize = 18.sp,
+                minFontSize = 12.sp,
+            )
+        },
+        text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (!busy) {
+                    OutlinedTextField(
+                        value = wineReleaseRepoUrl,
+                        onValueChange = { wineReleaseRepoUrl = it; wineReleaseError = null },
+                        placeholder = {
+                            FitText(
+                                text = "https://github.com/owner/repo/releases",
+                                color = Color.White.copy(alpha = 0.35f),
+                                style = MaterialTheme.typography.bodySmall,
+                                maxFontSize = 12.sp,
+                                minFontSize = 8.sp,
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = Color(0xFFC3B6F9),
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            cursorColor = Color(0xFFC3B6F9)
+                        )
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    GlassButton(
+                        onClick = {
+                            wineReleaseFetchState = DistroFetchState.LOADING
+                            wineReleaseAssets = emptyList()
+                            wineReleaseError = null
+                            scope.launch {
+                                val assets = NativeInstallCoordinator.fetchGithubReleaseAssets(wineReleaseRepoUrl)
+                                wineReleaseAssets = assets
+                                wineReleaseFetchState =
+                                    if (assets.isEmpty()) DistroFetchState.ERROR else DistroFetchState.LOADED
+                                if (assets.isEmpty())
+                                    wineReleaseError = context.getString(R.string.appscreen_no_assets_found)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        FitText(
+                            text = stringResource(R.string.appscreen_fetch_release_files),
+                            color = Color(0xFFC3B6F9),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxFontSize = 14.sp,
+                            minFontSize = 9.sp,
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+
+                    when (wineReleaseFetchState) {
+                        DistroFetchState.LOADING -> Box(
+                            modifier = Modifier.fillMaxWidth().height(80.dp),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator(color = Color(0xFFC3B6F9), modifier = Modifier.size(32.dp)) }
+
+                        DistroFetchState.ERROR -> FitText(
+                            text = wineReleaseError ?: stringResource(R.string.appscreen_failed_to_fetch),
+                            color = Color(0xFFFF6B6B),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxFontSize = 12.sp,
+                            minFontSize = 9.sp,
+                        )
+
+                        DistroFetchState.LOADED -> Box(
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp)
+                        ) {
+                            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                items(wineReleaseAssets) { asset ->
+                                    WineDownloadOption(
+                                        title = asset.name,
+                                        hint = "",
+                                        onClick = {
+                                            showWineMoreComponentsDialog = false
+                                            downloadCustomWinComponent(asset.downloadUrl)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (wineDownloadProgress.first >= 0) {
+                            LinearProgressIndicator(
+                                progress = { wineDownloadProgress.first / 100f },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Color(0xFFC3B6F9),
+                                trackColor = Color.White.copy(alpha = 0.1f)
+                            )
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        FitText(
+                            text = wineDownloadProgress.second,
+                            color = if (wineDownloadProgress.first >= 0)
+                                Color.White.copy(alpha = 0.85f) else Color(0xFFFF6B6B),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxFontSize = 14.sp,
+                            minFontSize = 9.sp,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            GlassButton(onClick = {
+                if (busy) {
+                    wineDownloadJob?.cancel()
+                    wineDownloadJob = null
+                    wineDownloadInProgress = false
+                    wineDownloadProgress = 0 to ""
+                } else {
+                    showWineMoreComponentsDialog = false
                 }
             }) {
                 FitText(

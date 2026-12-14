@@ -213,6 +213,78 @@ fi
             String.format(Locale.US, "%.1f MB", mb)
         }
     }
+    
+    
+    
+    
+    // ── Add inside `object NativeInstallCoordinator { ... }` ──
+
+data class GithubReleaseAsset(
+    val name: String,
+    val downloadUrl: String,
+    val size: String = "?"
+)
+
+/**
+ * Fetches downloadable assets from a GitHub release.
+ *
+ * Accepted URL forms:
+ *   https://github.com/owner/repo
+ *   https://github.com/owner/repo/releases
+ *   https://github.com/owner/repo/releases/latest
+ *   https://github.com/owner/repo/releases/tag/<tag>
+ *
+ * Returns an empty list on any error (network, bad URL, non-2xx).
+ * Uses the same 15s timeout + UA convention as fetchAvailableDistros().
+ */
+suspend fun fetchGithubReleaseAssets(url: String): List<GithubReleaseAsset> =
+    withContext(Dispatchers.IO) {
+        try {
+            val cleaned = url.trim().trimEnd('/')
+            val repoMatch = Regex("""github\.com/([^/]+)/([^/?#]+)""").find(cleaned)
+                ?: return@withContext emptyList()
+            val owner = repoMatch.groupValues[1]
+            val repo  = repoMatch.groupValues[2].removeSuffix(".git")
+
+            val tagMatch = Regex("""/releases/tag/([^/?#]+)""").find(cleaned)
+            val apiUrl = if (tagMatch != null) {
+                "https://api.github.com/repos/$owner/$repo/releases/tags/${tagMatch.groupValues[1]}"
+            } else {
+                "https://api.github.com/repos/$owner/$repo/releases/latest"
+            }
+
+            val conn = URL(apiUrl).openConnection() as HttpURLConnection
+            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            conn.setRequestProperty("User-Agent", "XoDosArk/1.0")
+            conn.connectTimeout = 15_000
+            conn.readTimeout    = 15_000
+            conn.connect()
+
+            if (conn.responseCode !in 200..299) {
+                conn.disconnect()
+                return@withContext emptyList()
+            }
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            conn.disconnect()
+
+            // Assets array: each entry has "name" then "browser_download_url".
+            // The lazy match between the two fields keeps it inside one object.
+            val assetRegex = Regex(
+                """"name"\s*:\s*"([^"]+)"[^}]*?"browser_download_url"\s*:\s*"([^"]+)"""",
+                RegexOption.DOT_MATCHES_ALL
+            )
+            assetRegex.findAll(body).map { m ->
+                GithubReleaseAsset(
+                    name = m.groupValues[1],
+                    downloadUrl = m.groupValues[2],
+                    size = "?"   // HEAD per-file is slow; skip
+                )
+            }.toList()
+        } catch (e: Exception) {
+            Log.e("GithubRelease", "fetch failed: ${e.message}")
+            emptyList()
+        }
+    }
 
 /**
  * Fetch metadata for a direct URL pointing to a rootfs tarball.
