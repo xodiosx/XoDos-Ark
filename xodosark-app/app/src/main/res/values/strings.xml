@@ -284,9 +284,20 @@
 <string name="appscreen_wine_using_cached">Using cached %1$s…</string>
 
 
+<!-- Wine: numbered option prefix, e.g. "1. Wine components" -->
+<string name="appscreen_numbered_option">%1$d. %2$s</string>
 
 <string name="appscreen_install_more_components">Install more components</string>
+
+<!-- "More components" dialog -->
+<string name="appscreen_wine_more_bionic_file" translatable="false">xfex-bio.tar.xz</string>
+<string name="appscreen_wine_more_bionic_hint">Wine bionic (install after Wine components)</string>
+
+<string name="appscreen_wine_more_ntsync_file" translatable="false">xfex-ntsync.tar.xz</string>
+<string name="appscreen_wine_more_ntsync_hint">Wine bionic with fake kernel ntsync support</string>
+
 <string name="appscreen_fetch_release_files">Fetch release files</string>
 <string name="appscreen_no_assets_found">No assets found in that release.</string>
 <string name="appscreen_failed_to_fetch">Failed to fetch release info.</string>
+
 </resources>

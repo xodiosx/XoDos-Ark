@@ -365,10 +365,8 @@ var wineCustomUrlError by remember { mutableStateOf("") }
 
 
 var showWineMoreComponentsDialog by remember { mutableStateOf(false) }
-var wineReleaseRepoUrl by remember { mutableStateOf("https://github.com/xodiosx/XoDos-Ark/releases") }
-var wineReleaseAssets by remember { mutableStateOf<List<NativeInstallCoordinator.GithubReleaseAsset>>(emptyList()) }
-var wineReleaseFetchState by remember { mutableStateOf(DistroFetchState.LOADING) }
-var wineReleaseError by remember { mutableStateOf<String?>(null) }
+
+
 // --- Bootstrap package installation ---
 var bootstrapUri by remember { mutableStateOf<Uri?>(null) }
 var bootstrapInProgress by remember { mutableStateOf(false) }
@@ -513,9 +511,12 @@ val pickWineComponent = rememberLauncherForActivityResult(
             withContext(Dispatchers.Main) {
                 wineDownloadProgress = -1 to context.getString(R.string.appscreen_error_with_message, e.message ?: "")
             }
-        } finally {
-            withContext(Dispatchers.Main) { wineDownloadInProgress = false }
-        }
+       } finally {
+    withContext(Dispatchers.Main) {
+        wineDownloadInProgress = false
+        showWineMoreComponentsDialog = false
+    }
+}
     }
 }
     // ----- distro selection state -----
@@ -1488,7 +1489,8 @@ fun downloadAndInstallWine(url: String, fileName: String, isWineComponents: Bool
                         wineDownloadProgress = 100 to context.getString(R.string.appscreen_installed)
                         Toast.makeText(context, context.getString(R.string.appscreen_package_installed), Toast.LENGTH_SHORT).show()
                         installWineDependenciesInNativeSession()
-                        showWineDownloadDialog = false
+showWineDownloadDialog = false
+showWineMoreComponentsDialog = false
                     } else {
                         wineDownloadProgress = -1 to
                             context.getString(R.string.appscreen_extraction_failed_exit, exitCode, "")
@@ -1504,9 +1506,12 @@ fun downloadAndInstallWine(url: String, fileName: String, isWineComponents: Bool
                 wineDownloadProgress = -1 to
                     context.getString(R.string.appscreen_download_failed_with_message, e.message ?: "")
             }
-        } finally {
-            withContext(Dispatchers.Main) { wineDownloadInProgress = false }
-        }
+       } finally {
+    withContext(Dispatchers.Main) {
+        wineDownloadInProgress = false
+        showWineMoreComponentsDialog = false
+    }
+}
     }
 }
 
@@ -2401,6 +2406,7 @@ fun downloadCustomWinComponent(url: String) {
         }
     }
 }
+
 if (showWineDownloadDialog) {
     val busy = wineDownloadInProgress
     AlertDialog(
@@ -2420,10 +2426,13 @@ if (showWineDownloadDialog) {
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (!busy) {
-                    // ── 2 preset rows, numbered ──
                     WineDownloadOption(
-                        title = "1. " + stringResource(R.string.appscreen_wine_components),
-                        hint  = stringResource(R.string.appscreen_wine_components_hint),
+                        title = stringResource(
+                            R.string.appscreen_numbered_option,
+                            1,
+                            stringResource(R.string.appscreen_wine_components)
+                        ),
+                        hint = stringResource(R.string.appscreen_wine_components_hint),
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/wcomp.tar.xz",
@@ -2433,8 +2442,12 @@ if (showWineDownloadDialog) {
                     )
                     Spacer(Modifier.height(12.dp))
                     WineDownloadOption(
-                        title = "2. " + stringResource(R.string.appscreen_wine_bionic),
-                        hint  = stringResource(R.string.appscreen_wine_bionic_hint),
+                        title = stringResource(
+                            R.string.appscreen_numbered_option,
+                            2,
+                            stringResource(R.string.appscreen_wine_bionic)
+                        ),
+                        hint = stringResource(R.string.appscreen_wine_bionic_hint),
                         onClick = {
                             downloadAndInstallWine(
                                 "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-bio.tar.xz",
@@ -2447,7 +2460,6 @@ if (showWineDownloadDialog) {
                     HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
                     Spacer(Modifier.height(16.dp))
 
-                    // ── Replaces the old NTSYNC row + custom URL block ──
                     GlassButton(
                         onClick = {
                             showWineDownloadDialog = false
@@ -2533,88 +2545,63 @@ if (showWineMoreComponentsDialog) {
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (!busy) {
-                    OutlinedTextField(
-                        value = wineReleaseRepoUrl,
-                        onValueChange = { wineReleaseRepoUrl = it; wineReleaseError = null },
-                        placeholder = {
-                            FitText(
-                                text = "https://github.com/owner/repo/releases",
-                                color = Color.White.copy(alpha = 0.35f),
-                                style = MaterialTheme.typography.bodySmall,
-                                maxFontSize = 12.sp,
-                                minFontSize = 8.sp,
+                    WineDownloadOption(
+                        title = stringResource(
+                            R.string.appscreen_numbered_option,
+                            3,
+                            stringResource(R.string.appscreen_wine_more_bionic_file)
+                        ),
+                        hint = stringResource(R.string.appscreen_wine_more_bionic_hint),
+                        onClick = {
+                            downloadAndInstallWine(
+                                "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-bio.tar.xz",
+                                "xfex-bio.tar.xz", isWineComponents = false
                             )
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = Color(0xFFC3B6F9),
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            cursorColor = Color(0xFFC3B6F9)
-                        )
+                        }
                     )
                     Spacer(Modifier.height(8.dp))
+                    WineDownloadOption(
+                        title = stringResource(
+                            R.string.appscreen_numbered_option,
+                            4,
+                            stringResource(R.string.appscreen_wine_more_ntsync_file)
+                        ),
+                        hint = stringResource(R.string.appscreen_wine_more_ntsync_hint),
+                        onClick = {
+                            downloadAndInstallWine(
+                                "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-ntsync.tar.xz",
+                                "xfex-ntsync.tar.xz", isWineComponents = false
+                            )
+                        }
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
+                    Spacer(Modifier.height(12.dp))
+
                     GlassButton(
                         onClick = {
-                            wineReleaseFetchState = DistroFetchState.LOADING
-                            wineReleaseAssets = emptyList()
-                            wineReleaseError = null
-                            scope.launch {
-                                val assets = NativeInstallCoordinator.fetchGithubReleaseAssets(wineReleaseRepoUrl)
-                                wineReleaseAssets = assets
-                                wineReleaseFetchState =
-                                    if (assets.isEmpty()) DistroFetchState.ERROR else DistroFetchState.LOADED
-                                if (assets.isEmpty())
-                                    wineReleaseError = context.getString(R.string.appscreen_no_assets_found)
-                            }
+                            pickWineComponent.launch(
+                                arrayOf(
+                                    "application/x-xz",
+                                    "application/x-tar",
+                                    "application/gzip",
+                                    "application/x-7z-compressed",
+                                    "application/zip",
+                                    "*/*"
+                                )
+                            )
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         FitText(
-                            text = stringResource(R.string.appscreen_fetch_release_files),
+                            text = stringResource(R.string.appscreen_wine_custom_pick_file),
                             color = Color(0xFFC3B6F9),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.bodyMedium,
                             maxFontSize = 14.sp,
                             minFontSize = 9.sp,
                         )
-                    }
-                    Spacer(Modifier.height(12.dp))
-
-                    when (wineReleaseFetchState) {
-                        DistroFetchState.LOADING -> Box(
-                            modifier = Modifier.fillMaxWidth().height(80.dp),
-                            contentAlignment = Alignment.Center
-                        ) { CircularProgressIndicator(color = Color(0xFFC3B6F9), modifier = Modifier.size(32.dp)) }
-
-                        DistroFetchState.ERROR -> FitText(
-                            text = wineReleaseError ?: stringResource(R.string.appscreen_failed_to_fetch),
-                            color = Color(0xFFFF6B6B),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxFontSize = 12.sp,
-                            minFontSize = 9.sp,
-                        )
-
-                        DistroFetchState.LOADED -> Box(
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp)
-                        ) {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                items(wineReleaseAssets) { asset ->
-                                    WineDownloadOption(
-                                        title = asset.name,
-                                        hint = "",
-                                        onClick = {
-                                            showWineMoreComponentsDialog = false
-                                            downloadCustomWinComponent(asset.downloadUrl)
-                                        }
-                                    )
-                                }
-                            }
-                        }
                     }
                 } else {
                     Column(
