@@ -1,0 +1,4 @@
+externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_PLATFORM=android-29"
+            }
