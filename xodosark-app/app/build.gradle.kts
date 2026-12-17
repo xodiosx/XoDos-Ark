@@ -27,27 +27,30 @@ android {
 kotlinOptions {
         jvmTarget = "11"          
     }
-        defaultConfig {
+        
+            defaultConfig {
         applicationId = "app.xodos2"
         minSdk = 24
         targetSdk = 28
-      
+
         ndkVersion = "27.1.12297006"
-buildConfigField("String", "COMMIT", "\"xodos2-embedded-x11\"")
-ndk {
-    abiFilters.add("arm64-v8a")
-}
+        buildConfigField("String", "COMMIT", "\"xodos2-embedded-x11\"")
+        ndk {
+            abiFilters.add("arm64-v8a")
+        }
         // versionName: user-visible, align with git tag / Release (e.g. v0.1.0 → "0.1.0").
         // versionCode: positive integer, must increase for every new APK you ship (Play / sideload).
         versionCode = 65
         versionName = "0.6.5"
-        
+
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_PLATFORM=android-29"
+                arguments("-DANDROID_PLATFORM=android-29")
             }
+        }
     }
-
+    
+        
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {

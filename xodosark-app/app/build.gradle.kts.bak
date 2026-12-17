@@ -41,6 +41,11 @@ ndk {
         // versionCode: positive integer, must increase for every new APK you ship (Play / sideload).
         versionCode = 65
         versionName = "0.6.5"
+        
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_PLATFORM=android-29"
+            }
     }
 
     signingConfigs {
