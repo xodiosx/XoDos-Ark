@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  
+    <string name="menu">Chameleon menu</string>
+   
+    <string name="settings_title">Chameleon settings</string>
+    <string name="touch_input">Touch</string>
+  
+    <string name="mode_direct">Direct</string>
+    <string name="mode_direct_hint">Taps and drags go where your finger is.</string>
+    <string name="mode_trackpad">Trackpad</string>
+    <string name="mode_trackpad_hint">The screen works as a laptop touchpad: tap to click, two-finger tap for right click, three-finger tap for middle click, two-finger drag to scroll, double-tap and drag to hold the button. Speed and tapping follow the desktop\'s touchpad settings.</string>
+    <string name="keys">Keys</string>
+    <string name="back_button">Back button</string>
+    <string name="back_escape">Esc</string>
+    <string name="back_leave">Leave app</string>
+    <string name="mouse_hint">A mouse or touchpad always moves the pointer directly.</string>
+    <string name="screen">Screen</string>
+    
+    <string name="orientation_auto">Auto</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="keyboard_resize">Fit above the keyboard</string>
+    <string name="extra_keys">Extra keys (Esc, Ctrl, arrows…)</string>
+    <string name="screen_hint">The desktop takes this window\'s size, like a monitor: rotating or opening the keyboard resizes it.</string>
+    <string name="clipboard">Clipboard</string>
+    <string name="clipboard_sharing">Share with Android</string>
+    <string name="clipboard_hint">Copy on one side, paste on the other. Android\'s copies arrive when Chameleon is in front.</string>
+ 
+    <string name="shortcuts_open">Open</string>
+    <string name="shortcuts_hint">Android keeps some shortcuts, like Alt+Tab and Meta, for itself. Turn on \"Chameleon keyboard shortcuts\" in Accessibility to send them to the desktop. If it is greyed out, allow restricted settings in Chameleon\'s App info menu first.</string>
+    <string name="key_service">Chameleon keyboard shortcuts</string>
+    <string name="key_service_description">While Chameleon is in front, sends every key of a hardware keyboard to the desktop, including shortcuts Android keeps for itself (Alt+Tab, Meta…). Volume and power keys stay with Android. Nothing is read or sent while another app is in front.</string>
+    <string name="close">Close</string>
+    <string name="screen_off">The desktop\'s screen is off\nTap to wake it</string>
+</resources>

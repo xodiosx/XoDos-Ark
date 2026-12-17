@@ -32,8 +32,11 @@ kotlinOptions {
         minSdk = 24
         targetSdk = 28
       
-        ndkVersion = "27.1.12297006"   
-        buildConfigField("String", "COMMIT", "\"xodos2-embedded-x11\"")
+        ndkVersion = "27.1.12297006"
+buildConfigField("String", "COMMIT", "\"xodos2-embedded-x11\"")
+ndk {
+    abiFilters.add("arm64-v8a")
+}
         // versionName: user-visible, align with git tag / Release (e.g. v0.1.0 → "0.1.0").
         // versionCode: positive integer, must increase for every new APK you ship (Play / sideload).
         versionCode = 65
@@ -57,8 +60,7 @@ lint {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -88,7 +90,14 @@ lint {
         aidl = true
         buildConfig = true
     }
-    sourceSets.getByName("main").java.srcDir(layout.buildDirectory.dir("generated/source/prefs/java"))
+        sourceSets.getByName("main").java.srcDir(layout.buildDirectory.dir("generated/source/prefs/java"))
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 }
 
 private data class PrefGen(
@@ -170,7 +179,9 @@ val generatePrefs by tasks.registering {
             appendLine("    put(\"extra_keys_config\", extra_keys_config);")
             appendLine("  }};")
             appendLine()
-            appendLine("  @Override")
+            appendLine("  public Prefs() {}")
+appendLine()
+appendLine("  @Override")
 appendLine("  public void attach(Context ctx, android.content.SharedPreferences preferences) {")
 appendLine("    super.attach(ctx, preferences);")
 appendLine("  }")
@@ -204,8 +215,8 @@ implementation("androidx.compose.material:material-icons-extended:1.5.0") //
     implementation(libs.androidx.material3)
     debugImplementation(libs.androidx.ui.tooling)
     implementation(libs.kotlinx.coroutines.android)
-   // implementation("org.apache.commons:commons-compress:1.26.1")
-//implementation("org.tukaani:xz:1.9")
+    implementation("org.apache.commons:commons-compress:1.26.1")
+implementation("org.tukaani:xz:1.9")
 //implementation("org.apache.commons:commons-compress:1.26.1")
 implementation("org.tukaani:xz:1.9")
 

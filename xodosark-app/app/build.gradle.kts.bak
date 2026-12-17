@@ -204,8 +204,8 @@ implementation("androidx.compose.material:material-icons-extended:1.5.0") //
     implementation(libs.androidx.material3)
     debugImplementation(libs.androidx.ui.tooling)
     implementation(libs.kotlinx.coroutines.android)
-    implementation("org.apache.commons:commons-compress:1.26.1")
-implementation("org.tukaani:xz:1.9")
+   // implementation("org.apache.commons:commons-compress:1.26.1")
+//implementation("org.tukaani:xz:1.9")
 //implementation("org.apache.commons:commons-compress:1.26.1")
 implementation("org.tukaani:xz:1.9")
 

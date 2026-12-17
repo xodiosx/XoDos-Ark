@@ -36,8 +36,7 @@
     <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="false"/>
     <meta-data android:name="android.allow_multiple_resumed_activities" android:value="true" />
     
-  <!--  soon  after adding cam support <uses-permission android:name="android.permission.CAMERA" /> -->
-   <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.VIBRATE" />
    <uses-permission android:name="android.permission.WAKE_LOCK" />
      <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -172,10 +171,28 @@ android:name="android.content.action.DOCUMENTS_PROVIDER"/>
             </intent-filter>
         </activity>
 
+<!-- ================= CHAMELEON ================= -->
+
+<activity
+    android:name="app.chameleon.PresenterActivity"
+    android:exported="false"
+    android:launchMode="singleTask"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+
+<service
+    android:name="app.chameleon.KeyService"
+    android:exported="false"
+    android:label="@string/appscreen_chameleon_key_service"
+    android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+    <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+    </intent-filter>
+    <meta-data
+        android:name="android.accessibilityservice"
+        android:resource="@xml/key_service" />
+</service>
   
               <!-- ================= RECEIVER ================= -->
-
-
 <receiver
     android:name="com.termux.x11.LorieApp$Receiver"
     android:exported="false">
@@ -185,6 +202,8 @@ android:name="android.content.action.DOCUMENTS_PROVIDER"/>
         <action android:name="com.termux.x11.ACTION_CUSTOM" />
     </intent-filter>
 </receiver>
+
+
 
         <receiver
             android:name="com.termux.x11.LoriePreferences$Receiver"

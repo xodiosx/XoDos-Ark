@@ -27,6 +27,7 @@ data class DrawerMenuActions(
     val onDesktopLongPress: () -> Unit,
     val onDebianDesktopClick: () -> Unit,
     val onDebianDesktopLongPress: () -> Unit,
+    val onChameleonClick: () -> Unit = {},
     val onTerminalClick: () -> Unit,
     val onViewClick: () -> Unit,
     // Keep old dialog-based actions wired elsewhere; drawer uses dropdowns instead.

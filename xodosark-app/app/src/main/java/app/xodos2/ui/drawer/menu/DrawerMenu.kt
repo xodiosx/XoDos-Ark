@@ -107,7 +107,12 @@ fun DrawerMenu(
                         onLongPress = actions.onDebianDesktopLongPress,
                     )
                 }
-
+if (Build.VERSION.SDK_INT >= 26) {
+    DrawerPrimaryItem(
+        title = "Chameleon",
+        onTap = actions.onChameleonClick,
+    )
+}
                 DrawerPrimaryItem(
                     title = "Terminal",
                     onTap = actions.onTerminalClick,
