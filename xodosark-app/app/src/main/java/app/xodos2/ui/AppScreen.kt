@@ -635,12 +635,11 @@ fun AppScreen(
 
     // Launch the Chameleon PresenterActivity — it provides the SurfaceView
     // and connects to the Broker (via BrokerLink) to receive frames.
-    try {
-        val intent = Intent(context, app.chameleon.PresenterActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    } catch (e: Exception) {
+     try {
+     val intent = Intent(context, app.chameleon.PresenterActivity::class.java)
+     context.startActivity(intent)
+ } catch (e: Exception) {
+
         Toast.makeText(context, "Failed to open Chameleon desktop", Toast.LENGTH_SHORT).show()
         uiMode = UiMode.TERMINAL
     }

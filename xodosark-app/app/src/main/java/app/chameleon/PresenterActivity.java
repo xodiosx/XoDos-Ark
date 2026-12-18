@@ -409,16 +409,17 @@ public class PresenterActivity extends Activity
             case KeyEvent.KEYCODE_APP_SWITCH:
             case KeyEvent.KEYCODE_HOME:
                 return super.dispatchKeyEvent(event);
-            case KeyEvent.KEYCODE_BACK:
-                if (!backLeavesApp()) {
-                    if (event.getRepeatCount() == 0) {
-                        InputSender.time(event.getEventTime() * 1_000_000L);
-                        InputSender.key(KeyInput.KEY_ESC, event.getAction() == KeyEvent.ACTION_DOWN);
-                    }
-                } else if (event.getAction() == KeyEvent.ACTION_UP) {
-                    moveTaskToBack(true);
-                }
-                return true;
+                     case KeyEvent.KEYCODE_BACK:
+             if (!backLeavesApp()) {
+                 if (event.getRepeatCount() == 0) {
+                     InputSender.time(event.getEventTime() * 1_000_000L);
+                     InputSender.key(KeyInput.KEY_ESC, event.getAction() == KeyEvent.ACTION_DOWN);
+                 }
+             } else if (event.getAction() == KeyEvent.ACTION_UP) {
+                 finish();
+             }
+             return true;
+
         }
         return mKeys.onKeyEvent(event) || super.dispatchKeyEvent(event);
     }
