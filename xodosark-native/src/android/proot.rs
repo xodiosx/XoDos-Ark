@@ -626,58 +626,13 @@ pub(super) fn find_shell_in_rootfs(rootfs: &Path) -> Option<(&'static str, bool)
     }
 }
 
-// --------------------------------------------------------------------------
-// libtermux-exec.so prefix safety
-// --------------------------------------------------------------------------
-
-/// Returns true if the ELF at `path` still hardcodes the Termux prefix
-/// (`/data/data/com.termux/files/usr`) and therefore must NOT be preloaded
-/// into XoDos2 native shells: subshell exec calls would be rewritten to a
-/// Termux path that does not exist on this device and fall back to
-/// `/system/bin/sh`, wiping LD_PRELOAD / LD_LIBRARY_PATH.
-fn preload_binary_is_foreign_termux(path: &Path) -> bool {
-    const FOREIGN: &[u8] = b"/data/data/com.termux/files/usr";
-    let Ok(bytes) = fs::read(path) else { return false };
-    // Cheap substring scan; the .so is small (~100 KiB).
-    if bytes.len() < FOREIGN.len() {
-        return false;
-    }
-    bytes.windows(FOREIGN.len()).any(|w| w == FOREIGN)
-}
-
-/// Adds a preload/library entry only if it isn't already present by path or
-/// by basename suffix. Keeps ordering deterministic.
-fn push_unique_path(list: &mut Vec<String>, candidate: &str) {
-    let c = candidate.trim();
-    if c.is_empty() {
-        return;
-    }
-    let base = Path::new(c)
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or(c);
-    let dup = list.iter().any(|existing| {
-        existing == c
-            || Path::new(existing)
-                .file_name()
-                .and_then(|s| s.to_str())
-                .map(|b| b == base)
-                .unwrap_or(false)
-    });
-    if !dup {
-        list.push(c.to_string());
-    }
-}
-
 fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
     let ctx = get_application_context()?;
     let prefix_str = ctx.data_dir.join("usr").to_string_lossy().into_owned();
-    let lib_dir = format!("{}/lib", prefix_str);
     let home_dir = format!("{}/home", ctx.data_dir.display());
     let tmp_dir = format!("{}/tmp", prefix_str);
     let _ = fs::create_dir_all(&tmp_dir);
     let _ = fs::create_dir_all(&home_dir);
-    let _ = fs::create_dir_all(&lib_dir);
 
     #[cfg(target_pointer_width = "64")]
     let linker = "/system/bin/linker64";
@@ -706,18 +661,13 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
     argv.push(CString::new("-l").unwrap());
     argv.push(CString::new("-i").unwrap());
 
-    // ------------------------------------------------------------------
-    // LD_PRELOAD — merge inherited preloads with libtermux-exec.so, but
-    // only if the latter was compiled for the XoDos2 prefix.
-    // ------------------------------------------------------------------
-    let mut preloads: Vec<String> = Vec::new();
-    for p in std::env::var("LD_PRELOAD")
+    // Build LD_PRELOAD safely without clobbering existing preloads
+    let mut preloads: Vec<String> = std::env::var("LD_PRELOAD")
         .unwrap_or_default()
         .split(':')
-        .filter(|s| !s.trim().is_empty())
-    {
-        push_unique_path(&mut preloads, p);
-    }
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string())
+        .collect();
 
     let termux_exec = format!("{}/lib/libtermux-exec.so", prefix_str);
     let termux_exec_preload = format!("{}/lib/libtermux-exec-ld-preload.so", prefix_str);
@@ -728,29 +678,14 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
     } else {
         None
     };
-    if let Some(ref lib) = exec_lib {
-        if preload_binary_is_foreign_termux(Path::new(lib)) {
-            log::warn!(
-                "proot: skipping LD_PRELOAD for {:?} — binary still references \
-                 /data/data/com.termux/files/usr (rebuild with XoDos2 prefix)",
-                lib
-            );
-        } else {
-            push_unique_path(&mut preloads, lib);
+    if let Some(lib) = exec_lib {
+        if !preloads.iter().any(|p| {
+            p == &lib
+                || p.ends_with("libtermux-exec.so")
+                || p.ends_with("libtermux-exec-ld-preload.so")
+        }) {
+            preloads.push(lib);
         }
-    }
-
-    // ------------------------------------------------------------------
-    // LD_LIBRARY_PATH — always set, merged with inherited value.
-    // ------------------------------------------------------------------
-    let mut lib_paths: Vec<String> = Vec::new();
-    push_unique_path(&mut lib_paths, &lib_dir);
-    for p in std::env::var("LD_LIBRARY_PATH")
-        .unwrap_or_default()
-        .split(':')
-        .filter(|s| !s.trim().is_empty())
-    {
-        push_unique_path(&mut lib_paths, p);
     }
 
     let mut env: Vec<CString> = vec![
@@ -765,9 +700,6 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
         CString::new("LANG=C.UTF-8").unwrap(),
     ];
 
-    if !lib_paths.is_empty() {
-        env.push(CString::new(format!("LD_LIBRARY_PATH={}", lib_paths.join(":"))).unwrap());
-    }
     if !preloads.is_empty() {
         env.push(CString::new(format!("LD_PRELOAD={}", preloads.join(":"))).unwrap());
     }
@@ -784,15 +716,12 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
     }
 
     for (k, v) in std::env::vars() {
-        if k == "LD_LIBRARY_PATH" {
-            // Already merged above.
-            continue;
-        }
         if k == "DISPLAY"
             || k == "WAYLAND_DISPLAY"
             || k == "XDG_RUNTIME_DIR"
             || k == "XDG_SESSION_TYPE"
             || k == "DBUS_SESSION_BUS_ADDRESS"
+            || k == "LD_LIBRARY_PATH"
             || k.starts_with("CHAMELEON_")
             || k.starts_with("VK_")
             || k.starts_with("__EGL")

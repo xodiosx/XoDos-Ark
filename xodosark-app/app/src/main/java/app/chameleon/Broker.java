@@ -35,7 +35,7 @@ public final class Broker extends Binder {
     /** broker -> app (oneway): data = a connected socket from the shim. */
     static final int CONNECTION = FIRST_CALL_TRANSACTION;
 
-    private static final String APP = "app.chameleon";
+    private static final String APP = "app.xodos2";
 
     private final String mPath;
     private IBinder mApp;          // guarded by this
