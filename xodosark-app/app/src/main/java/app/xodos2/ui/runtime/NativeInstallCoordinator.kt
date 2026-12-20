@@ -139,21 +139,8 @@ Include = /etc/pacman.d/mirrorlist
 #SigLevel = Optional TrustAll
 #Server = file:///home/custompkgs
 """.trimIndent()
-// $PREFIX/etc/apt/sources.list — always overwritten on startup
-private val NATIVE_APT_SOURCES = """
-deb [trusted=yes] https://huggingface.co/datasets/xodiosx/xodos-packages/resolve/main/xodos-main stable main
-deb [trusted=yes] https://huggingface.co/datasets/xodiosx/xodos-packages/resolve/main/xodos-x11 x11 main
-deb [trusted=yes] https://huggingface.co/datasets/xodiosx/xodos-packages/resolve/main/xodos-root root stable
-deb [trusted=yes] https://huggingface.co/datasets/xodiosx/xodos-packages/resolve/main/xodos-glibc glibc main
-deb [trusted=yes] https://huggingface.co/datasets/xodiosx/xodos-packages/resolve/main/xodos-tur tur-packages tur tur-on-device tur-continuous
-""".trimIndent() + "\n"
 
-// $PREFIX/etc/termux/mirrors/default — always overwritten on startup
-private val NATIVE_MIRROR_DEFAULT = """
-# This file is sourced by pkg
-WEIGHT=10
-MAIN="https://huggingface.co/datasets/xodiosx/xodos-packages/resolve/main/xodos-main"
-""".trimIndent() + "\n"
+
 
 // $PREFIX/bin/nt — native wrapper, written on every distro install
 private val NATIVE_WRAPPER_SCRIPT = """
@@ -1052,42 +1039,71 @@ private fun writeNativeWrapper(context: Context) {
 }
 
 /**
- * Writes the native apt sources and termux mirror files, overwriting
- * whatever was there. Safe to call on every launch — the two files
- * are always forced back to the XoDos-hosted repos.
+ * Syncs the "patched" repo files into filesDir/usr.
+ *
+ *  - If filesDir/repo/usr exists → copy it into filesDir/usr (user override).
+ *  - Otherwise                  → copy the APK bundle assets/wfm/usr into filesDir/usr.
+ *  - Both paths overwrite whatever was there before (merge, not replace-all).
+ *
+ * Finally marks every file under filesDir/usr/bin as executable so
+ * pkg / login / nt / xrun etc. keep working after every launch.
  */
 private fun writeNativeAptRepos(context: Context) {
     try {
-        // 1. $PREFIX/etc/apt/sources.list
-        val aptDir = File(context.filesDir, "usr/etc/apt").apply { mkdirs() }
-        val sourcesList = File(aptDir, "sources.list")
-        sourcesList.writeText(NATIVE_APT_SOURCES)
-        sourcesList.setReadable(true, false)    // rw-r--r--
-        sourcesList.setWritable(true, false)
-        sourcesList.setExecutable(false)
+        val destUsr = File(context.filesDir, "usr").apply { mkdirs() }
+        val customRepo = File(context.filesDir, "repo/usr")
 
-        // 2. $PREFIX/etc/termux/mirrors/default
-        val mirrorsDir = File(context.filesDir, "usr/etc/termux/mirrors").apply { mkdirs() }
-        val defaultMirror = File(mirrorsDir, "default")
-        defaultMirror.writeText(NATIVE_MIRROR_DEFAULT)
-        defaultMirror.setReadable(true, false)
-        defaultMirror.setWritable(true, false)
-        defaultMirror.setExecutable(false)
-// Inside writeNativeAptRepos, after writing sources.list:
+        if (customRepo.isDirectory) {
+            customRepo.copyRecursively(destUsr, overwrite = true)
+            Log.i("NativeInstall", "Copied custom repo → ${destUsr.absolutePath}")
+        } else {
+            copyAssetsDir(context, "wfm/usr", destUsr)
+            Log.i("NativeInstall", "Copied assets wfm/usr → ${destUsr.absolutePath}")
+        }
 
-// Remove any *.list files that would re-add upstream Termux repos.
-val sourcesListD = File(aptDir, "sources.list.d").apply { mkdirs() }
-sourcesListD.listFiles { f -> f.name.endsWith(".list") }?.forEach { stale ->
-    if (stale.delete()) {
-        Log.i("NativeInstall", "Removed stale apt source: ${stale.name}")
-    }
-}
-        Log.i("NativeInstall", "Wrote native apt sources + termux mirror")
+        // chmod +x for every entry under usr/bin
+        File(destUsr, "bin").listFiles()?.forEach { it.setExecutable(true, false) }
     } catch (e: Exception) {
-        Log.e("NativeInstall", "Failed to write native apt/mirror files", e)
+        Log.e("NativeInstall", "Failed to sync repo files", e)
     }
 }
 
+/**
+ * Recursively copies an APK asset directory into a host directory.
+ *
+ * `assets.list()` returns an empty array for files (never populated),
+ * so empty children means "this is a file, write it out" and non-empty
+ * means "recurse".
+ */
+private fun copyAssetsDir(context: Context, assetDir: String, destDir: File) {
+    val entries = try {
+        context.assets.list(assetDir) ?: emptyArray()
+    } catch (e: Exception) {
+        Log.e("NativeInstall", "assets.list failed for $assetDir", e)
+        return
+    }
+    destDir.mkdirs()
+
+    for (entry in entries) {
+        val entryPath = "$assetDir/$entry"
+        val subEntries = try {
+            context.assets.list(entryPath) ?: emptyArray()
+        } catch (e: Exception) { emptyArray() }
+
+        if (subEntries.isEmpty()) {
+            val out = File(destDir, entry)
+            try {
+                context.assets.open(entryPath).use { input ->
+                    out.outputStream().use { output -> input.copyTo(output) }
+                }
+            } catch (e: Exception) {
+                Log.e("NativeInstall", "Failed copy $entryPath", e)
+            }
+        } else {
+            copyAssetsDir(context, entryPath, File(destDir, entry))
+        }
+    }
+}
 
 private const val PROOT_OPTIONS_DIR = "proot_options"
 

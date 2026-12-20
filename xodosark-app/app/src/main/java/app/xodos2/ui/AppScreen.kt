@@ -697,7 +697,7 @@ fun AppScreen(
     LaunchedEffect(Unit) {
         AppLogger.log("Starting native init and asset sync")
         MicManager.startupCleanup()
-        WfmAssets.sync(context)
+       // WfmAssets.sync(context)
         for (id in 1..3) {
             val opts = NativeInstallCoordinator.loadProotOptions(context, id)
             NativeInstallCoordinator.saveProotOptions(context, id, opts)
