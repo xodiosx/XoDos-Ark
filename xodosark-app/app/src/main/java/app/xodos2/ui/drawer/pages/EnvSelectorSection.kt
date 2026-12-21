@@ -38,12 +38,14 @@ import app.xodos2.R
 import app.xodos2.ui.drawer.menu.DrawerExpandableSection
 import app.xodos2.ui.runtime.EnvManager
 
+
 @Composable
 fun EnvSelectorSection(
     title: String? = null,
     enabled: Boolean = true,
     onExecuteCommand: (String) -> Unit = {},
-    onRunWineDesktop: () -> Unit = {} 
+    onRunWineDesktop: () -> Unit = {},
+    showRunWineDesktopButton: Boolean = false  
 ) {
     val context = LocalContext.current
     val sectionTitle = title ?: stringResource(R.string.app_envsel_title)
@@ -162,16 +164,17 @@ fun EnvSelectorSection(
         }
 
         // ─── Run Wine Desktop ───
-        Button(
-            onClick = onRunWineDesktop,
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-        ) {
-            Text(stringResource(R.string.app_envsel_run_wine))
-        }
+        if (showRunWineDesktopButton) {
+    Button(
+        onClick = onRunWineDesktop,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 8.dp)
+    ) {
+        Text(stringResource(R.string.app_envsel_run_wine))
     }
+}
 
     if (showAddDialog) {
         AlertDialog(

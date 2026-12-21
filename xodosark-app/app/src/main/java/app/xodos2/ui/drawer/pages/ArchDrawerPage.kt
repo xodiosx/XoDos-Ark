@@ -313,7 +313,37 @@ DesktopLaunchersSection(
         prefs = prefs,
         onExecuteCommand = onExecuteCommand
     )
-    
+   
+   DrawerExpandableSection(
+    title = "Wine",
+    iconRes = R.drawable.wine,
+    defaultExpanded = false
+) {
+    Text(
+        text = "Wine Desktop",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                scope.launch { drawerState.close() }
+                onRunWineDesktop()
+            }
+            .padding(vertical = 12.dp, horizontal = 12.dp)
+    )
+    HudSelectorSection(title = "HUD")
+    WinetricksSelectorSection(onExecuteCommand = onExecuteCommand)
+    DxvkSelectorSection(
+        category = "d3d",
+        title = stringResource(R.string.appscreen_d3d_components_dxvk),
+        enabled = true
+    )
+    ThemeSelectorSection()
+    EnvSelectorSection(
+        onExecuteCommand = onExecuteCommand,
+        // showRunWineDesktopButton defaults to false, so no Wine Desktop button here
+    )
+}
  
 ProotOptionsSection(
     prefs = prefs,
@@ -323,24 +353,8 @@ MicSelectorSection(
        drawerState = drawerState,
       onRestartRequested = onRestartRequested
    )
-WinetricksSelectorSection(
-    onExecuteCommand = onExecuteCommand
-)
-DxvkSelectorSection(
-        category = "d3d",
-        title = stringResource(R.string.appscreen_d3d_components_dxvk),
-        enabled = true
-    )
-    
-   EnvSelectorSection(
-    onExecuteCommand = onExecuteCommand,
-    onRunWineDesktop = onRunWineDesktop  
-)
-    ThemeSelectorSection()
-  
-    HudSelectorSection(
-        title = "HUD"
-    )
+
+
             AdrenotoolsDrawerButton(
     prefs = prefs,
     onExecuteCommand = onExecuteCommand,

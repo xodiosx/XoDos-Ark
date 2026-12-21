@@ -26,7 +26,11 @@ fun MirroringDrawerSection(
     var showDialog by remember { mutableStateOf(false) }
     val sectionTitle = title ?: stringResource(R.string.app_mirror_section_title)
 
-    DrawerExpandableSection(title = sectionTitle, defaultExpanded = false) {
+   DrawerExpandableSection(
+    title = sectionTitle,
+    defaultExpanded = false,
+    iconRes = R.drawable.mirroring,
+) {
         Text(
             stringResource(R.string.app_mirror_section_description),
             style = MaterialTheme.typography.bodySmall,

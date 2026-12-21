@@ -1,5 +1,9 @@
 package app.xodos2.ui.drawer.menu
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -31,6 +35,7 @@ fun DrawerExpandableSection(
     title: String,
     defaultExpanded: Boolean = true,
     modifier: Modifier = Modifier,
+    @DrawableRes iconRes: Int? = null,   
     content: @Composable () -> Unit,
 ) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -51,6 +56,14 @@ fun DrawerExpandableSection(
             //
             verticalAlignment = Alignment.CenterVertically
         ) {
+        if (iconRes != null) {
+        Image(
+            painter = painterResource(id = iconRes),
+            contentDescription = title,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+    }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(

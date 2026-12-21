@@ -1,5 +1,9 @@
 package app.xodos2.ui.drawer.menu
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+
 import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -127,30 +131,34 @@ fun DrawerMenu(
 
             DrawerExpandableSection(title = "Display", defaultExpanded = false) {
                 DrawerPrimaryItem(
-                    title = "Wayland",
-                    onTap = actions.onDesktopClick,
-                    onLongPress = { showWaylandSettingsDialog = true },
-                )
+    title = "Wayland",
+    onTap = actions.onDesktopClick,
+    onLongPress = { showWaylandSettingsDialog = true },
+    iconRes = R.drawable.wayland,
+)
 
-                if (showDebianDesktop) {
-                    DrawerPrimaryItem(
-                        title = "X11",
-                        onTap = actions.onDebianDesktopClick,
-                    )
-                }
+if (showDebianDesktop) {
+    DrawerPrimaryItem(
+        title = "X11",
+        onTap = actions.onDebianDesktopClick,
+        iconRes = R.drawable.x11,
+    )
+}
 
-                if (isChameleonAvailable) {
-                    DrawerPrimaryItem(
-                        title = "Chameleon",
-                        onTap = actions.onChameleonClick,
-                    )
-                }
+if (isChameleonAvailable) {
+    DrawerPrimaryItem(
+        title = "Chameleon",
+        onTap = actions.onChameleonClick,
+        iconRes = R.drawable.chameleon,
+    )
+}
 
-                DrawerPrimaryItem(
-                    title = "Terminal",
-                    onTap = actions.onTerminalClick,
-                    onLongPress = { showTerminalSettingsDialog = true },
-                )
+DrawerPrimaryItem(
+    title = "Terminal",
+    onTap = actions.onTerminalClick,
+    onLongPress = { showTerminalSettingsDialog = true },
+    iconRes = R.drawable.terminal,   
+)
 
                 DrawerDropdownField(
                     label = "Default Display",
@@ -186,8 +194,11 @@ fun DrawerMenu(
                     },
                 )
 
-                DrawerTextItem(title = "Open Keyboard", onClick = actions.onKeyboardClick)
-            }
+                DrawerTextItem(
+    title = "Open Keyboard",
+    onClick = actions.onKeyboardClick,
+    iconRes = R.drawable.keyboard,
+)
 
             if (extraContent != null) {
                 Spacer(Modifier.height(8.dp))
@@ -332,6 +343,7 @@ private fun DrawerPrimaryItem(
     title: String,
     onTap: () -> Unit,
     onLongPress: (() -> Unit)? = null,
+    @DrawableRes iconRes: Int? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val currentOnTap by rememberUpdatedState(onTap)
@@ -375,14 +387,22 @@ private fun DrawerPrimaryItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.secondary,
-                        shape = CircleShape
-                    )
-            )
+            if (iconRes != null) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = title,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.secondary,
+                            shape = CircleShape
+                        )
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = title,
@@ -406,6 +426,7 @@ private fun DrawerPrimaryItem(
 private fun DrawerTextItem(
     title: String,
     onClick: () -> Unit,
+    @DrawableRes iconRes: Int? = null,
 ) {
     Box(
         modifier = Modifier
@@ -437,14 +458,22 @@ private fun DrawerTextItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape
-                    )
-            )
+            if (iconRes != null) {
+                Image(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = title,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape
+                        )
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = title,
