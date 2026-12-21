@@ -86,7 +86,8 @@ fun ArchDrawerPage(
     onRequestKeyboard: () -> Unit = {},
     onExecuteCommand: (String) -> Unit = {},
     onExitRequested: () -> Unit = {},
-    onRunWineDesktop: () -> Unit = {}, 
+    onRunWineDesktop: () -> Unit = {},
+    onEnterChameleonDesktop: () -> Unit, 
     onRestartRequested: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -231,16 +232,16 @@ fun ArchDrawerPage(
                 scope.launch { drawerState.close() }
                 onEnterWaylandDesktop()
             },
-            onDesktopLongPress = {
-                onWaylandScriptEditorOpenChange(true)
-            },
+            
             onDebianDesktopClick = {
                 scope.launch { drawerState.close() }
                 onEnterArchX11Desktop()
             },
-            onDebianDesktopLongPress = {
-                onArchX11ScriptEditorOpenChange(true)
-            },
+            
+            onChameleonClick = {
+    scope.launch { drawerState.close() }
+    onEnterChameleonDesktop()
+},
             onTerminalClick = {
                 scope.launch { drawerState.close() }
                 onTerminalSessionStateChange(terminalSessionState.copy(activeSessionId = TerminalSessionIds.ARCH_TERMINAL))

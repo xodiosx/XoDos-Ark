@@ -70,7 +70,9 @@ fun WineDrawerPage(
     onExecuteCommand: (String) -> Unit = {},
     onExitRequested: () -> Unit = {},
     onRunWineDesktop: () -> Unit = {},
+    onEnterChameleonDesktop: () -> Unit, 
     onRestartRequested: () -> Unit = {}
+    
 ) {
     val context = LocalContext.current
     val activeContainerId = 3   // Container 3
@@ -166,16 +168,16 @@ fun WineDrawerPage(
                 scope.launch { drawerState.close() }
                 onEnterWineWaylandDesktop()
             },
-            onDesktopLongPress = {
-                onWaylandScriptEditorOpenChange(true)
-            },
+            
             onDebianDesktopClick = {
                 scope.launch { drawerState.close() }
                 onEnterWineX11Desktop()
             },
-            onDebianDesktopLongPress = {
-                onWineX11ScriptEditorOpenChange(true)
-            },
+            
+            onChameleonClick = {
+    scope.launch { drawerState.close() }
+    onEnterChameleonDesktop()
+},
             onTerminalClick = {
                 scope.launch { drawerState.close() }
                 onTerminalSessionStateChange(terminalSessionState.copy(activeSessionId = TerminalSessionIds.WINE_TERMINAL))

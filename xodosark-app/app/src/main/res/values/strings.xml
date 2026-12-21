@@ -299,5 +299,6 @@
 <string name="appscreen_fetch_release_files">Fetch release files</string>
 <string name="appscreen_no_assets_found">No assets found in that release.</string>
 <string name="appscreen_failed_to_fetch">Failed to fetch release info.</string>
+<string name="appscreen_chameleon_key_service">Chameleon KeyService</string>
 
 </resources>

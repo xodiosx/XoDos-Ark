@@ -70,6 +70,7 @@ fun DebianDrawerPage(
     onExecuteCommand: (String) -> Unit = {},
     onExitRequested: () -> Unit = {},
     onRunWineDesktop: () -> Unit = {},
+    onEnterChameleonDesktop: () -> Unit, 
     onRestartRequested: () -> Unit = {}
     
 ) {
@@ -168,16 +169,16 @@ fun DebianDrawerPage(
                 scope.launch { drawerState.close() }
                 onEnterDebianWaylandDesktop()
             },
-            onDesktopLongPress = {
-                onWaylandScriptEditorOpenChange(true)
-            },
+           
             onDebianDesktopClick = {
                 scope.launch { drawerState.close() }
                 onEnterDebianX11Desktop()
             },
-            onDebianDesktopLongPress = {
-                onDebianX11ScriptEditorOpenChange(true)
-            },
+            
+            onChameleonClick = {
+    scope.launch { drawerState.close() }
+    onEnterChameleonDesktop()
+},
             onTerminalClick = {
                 scope.launch { drawerState.close() }
                 onTerminalSessionStateChange(terminalSessionState.copy(activeSessionId = TerminalSessionIds.DEBIAN_TERMINAL))

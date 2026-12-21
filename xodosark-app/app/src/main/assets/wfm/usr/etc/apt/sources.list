@@ -1,0 +1,6 @@
+deb [trusted=yes] https://huggingface.co/datasets/XoDosapp/xodos2-packages/resolve/main/xodos-main stable main
+deb [trusted=yes] https://huggingface.co/datasets/XoDosapp/xodos2-packages/resolve/main/xodos-x11 x11 main
+deb [trusted=yes] https://huggingface.co/datasets/XoDosapp/xodos2-packages/resolve/main/xodos-root root stable
+deb [trusted=yes] https://huggingface.co/datasets/XoDosapp/xodos2-packages/resolve/main/xodos-glibc glibc main
+deb [trusted=yes] https://huggingface.co/datasets/XoDosapp/xodos2-packages/resolve/main/xodos-tur tur-packages tur tur-on-device tur-continuous
+deb [trusted=yes] https://huggingface.co/datasets/XoDosapp/xodos2-packages/resolve/main/xodos-custom custom main

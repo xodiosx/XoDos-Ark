@@ -1,31 +1,90 @@
 package app.xodos2.ui.drawer.menu
 
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
+
+package app.xodos2.ui.drawer.menu
+
+import android.os.Build
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.Dialog
 import app.xodos2.R
+import java.io.File
+import java.nio.file.Files
+
+data class DrawerMenuLabels(
+    val launcherDefaultLabel: String,
+    val desktopVulkanLabel: String,
+    val desktopOpenGLLabel: String,
+    val terminalFontLabel: String,
+    val terminalSessionLabel: String,
+    val mouseModeLabel: String,
+    val resolutionPercentLabel: String,
+    val scalePercentLabel: String,
+)
+
+data class DrawerMenuOptions(
+    val launcherDefaultOptions: List<String>,
+    val desktopVulkanOptions: List<String>,
+    val desktopOpenGLOptions: List<String>,
+    val terminalFontOptions: List<String>,
+    val terminalSessionOptions: List<String>,
+    val mouseModeOptions: List<String>,
+    val resolutionPercentOptions: List<String>,
+    val scalePercentOptions: List<String>,
+)
+
+data class DrawerMenuActions(
+    val onDesktopClick: () -> Unit,
+    val onDebianDesktopClick: () -> Unit,
+    val onChameleonClick: () -> Unit = {},
+    val onTerminalClick: () -> Unit,
+    val onViewClick: () -> Unit,
+    val onAppearanceClick: () -> Unit,
+    val onSessionClick: () -> Unit,
+    val onKeyboardClick: () -> Unit,
+    val onLauncherDefaultSelect: (String) -> Unit,
+    val onDesktopVulkanSelect: (String) -> Unit,
+    val onDesktopOpenGLSelect: (String) -> Unit,
+    val onTerminalFontSelect: (String) -> Unit,
+    /** Special values allowed: "New session" and "Close current session". */
+    val onTerminalSessionSelect: (String) -> Unit,
+    val onMouseModeSelect: (String) -> Unit,
+    val onResolutionPercentSelect: (String) -> Unit,
+    val onScalePercentSelect: (String) -> Unit,
+    val onCloseDrawerRequest: () -> Unit,
+)
 
 @Composable
 fun DrawerMenu(
@@ -37,6 +96,25 @@ fun DrawerMenu(
     showDebianDesktop: Boolean = false,
     extraContent: (@Composable () -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val isChameleonAvailable = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val path = File(context.filesDir, "usr/bin/chameleon").toPath()
+                Files.isSymbolicLink(path) &&
+                    Files.exists(path) &&
+                    Files.isExecutable(path)
+            } catch (_: Exception) {
+                false
+            }
+        } else {
+            false
+        }
+    }
+
+    var showWaylandSettingsDialog by remember { mutableStateOf(false) }
+    var showTerminalSettingsDialog by remember { mutableStateOf(false) }
+
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
         Column(
             modifier = Modifier
@@ -75,7 +153,7 @@ fun DrawerMenu(
                             .size(12.dp)
                             .background(
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = androidx.compose.foundation.shape.CircleShape
+                                shape = CircleShape
                             )
                     )
                     Spacer(Modifier.width(12.dp))
@@ -97,20 +175,27 @@ fun DrawerMenu(
                 DrawerPrimaryItem(
                     title = "Wayland",
                     onTap = actions.onDesktopClick,
-                    onLongPress = actions.onDesktopLongPress,
+                    onLongPress = { showWaylandSettingsDialog = true },
                 )
 
                 if (showDebianDesktop) {
                     DrawerPrimaryItem(
                         title = "X11",
                         onTap = actions.onDebianDesktopClick,
-                        onLongPress = actions.onDebianDesktopLongPress,
+                    )
+                }
+
+                if (isChameleonAvailable) {
+                    DrawerPrimaryItem(
+                        title = "Chameleon",
+                        onTap = actions.onChameleonClick,
                     )
                 }
 
                 DrawerPrimaryItem(
                     title = "Terminal",
                     onTap = actions.onTerminalClick,
+                    onLongPress = { showTerminalSettingsDialog = true },
                 )
 
                 DrawerDropdownField(
@@ -147,61 +232,7 @@ fun DrawerMenu(
                     },
                 )
 
-                DrawerExpandableSection(title = "View", defaultExpanded = false) {
-                    DrawerDropdownField(
-                        label = "Mouse Mode",
-                        value = labels.mouseModeLabel,
-                        options = options.mouseModeOptions,
-                        onSelect = {
-                            actions.onMouseModeSelect(it)
-                            actions.onCloseDrawerRequest()
-                        },
-                    )
-                    DrawerDropdownField(
-                        label = "Resolution",
-                        value = labels.resolutionPercentLabel,
-                        options = options.resolutionPercentOptions,
-                        onSelect = {
-                            actions.onResolutionPercentSelect(it)
-                            actions.onCloseDrawerRequest()
-                        },
-                    )
-                    DrawerDropdownField(
-                        label = "Scale",
-                        value = labels.scalePercentLabel,
-                        options = options.scalePercentOptions,
-                        onSelect = {
-                            actions.onScalePercentSelect(it)
-                            actions.onCloseDrawerRequest()
-                        },
-                    )
-                }
-                
                 DrawerTextItem(title = "Open Keyboard", onClick = actions.onKeyboardClick)
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            DrawerExpandableSection(title = "Terminal", defaultExpanded = false) {
-                DrawerDropdownField(
-                    label = "Terminal Font",
-                    value = labels.terminalFontLabel,
-                    options = options.terminalFontOptions,
-                    onSelect = {
-                        actions.onTerminalFontSelect(it)
-                        actions.onCloseDrawerRequest()
-                    },
-                )
-
-                DrawerDropdownField(
-                    label = "Session",
-                    value = labels.terminalSessionLabel,
-                    options = options.terminalSessionOptions,
-                    onSelect = {
-                        actions.onTerminalSessionSelect(it)
-                        actions.onCloseDrawerRequest()
-                    },
-                )
             }
 
             if (extraContent != null) {
@@ -210,14 +241,148 @@ fun DrawerMenu(
             }
         }
     }
+
+    // Floating Window for Wayland View Settings
+    if (showWaylandSettingsDialog) {
+        SettingsOverlayDialog(
+            title = "View Settings",
+            onDismiss = { showWaylandSettingsDialog = false }
+        ) {
+            DrawerDropdownField(
+                label = "Mouse Mode",
+                value = labels.mouseModeLabel,
+                options = options.mouseModeOptions,
+                onSelect = {
+                    actions.onMouseModeSelect(it)
+                    showWaylandSettingsDialog = false
+                    actions.onCloseDrawerRequest()
+                },
+            )
+            DrawerDropdownField(
+                label = "Resolution",
+                value = labels.resolutionPercentLabel,
+                options = options.resolutionPercentOptions,
+                onSelect = {
+                    actions.onResolutionPercentSelect(it)
+                    showWaylandSettingsDialog = false
+                    actions.onCloseDrawerRequest()
+                },
+            )
+            DrawerDropdownField(
+                label = "Scale",
+                value = labels.scalePercentLabel,
+                options = options.scalePercentOptions,
+                onSelect = {
+                    actions.onScalePercentSelect(it)
+                    showWaylandSettingsDialog = false
+                    actions.onCloseDrawerRequest()
+                },
+            )
+        }
+    }
+
+    // Floating Window for Terminal Settings
+    if (showTerminalSettingsDialog) {
+        SettingsOverlayDialog(
+            title = "Terminal Settings",
+            onDismiss = { showTerminalSettingsDialog = false }
+        ) {
+            DrawerDropdownField(
+                label = "Terminal Font",
+                value = labels.terminalFontLabel,
+                options = options.terminalFontOptions,
+                onSelect = {
+                    actions.onTerminalFontSelect(it)
+                    showTerminalSettingsDialog = false
+                    actions.onCloseDrawerRequest()
+                },
+            )
+            DrawerDropdownField(
+                label = "Session",
+                value = labels.terminalSessionLabel,
+                options = options.terminalSessionOptions,
+                onSelect = {
+                    actions.onTerminalSessionSelect(it)
+                    showTerminalSettingsDialog = false
+                    actions.onCloseDrawerRequest()
+                },
+            )
+        }
+    }
 }
 
+@Composable
+private fun SettingsOverlayDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF14161D))
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.25f),
+                            Color.White.copy(alpha = 0.05f)
+                        )
+                    ),
+                    shape = RoundedCornerShape(20.dp)
+                )
+                .padding(vertical = 16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, bottom = 8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = CircleShape
+                        )
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = Color.White.copy(alpha = 0.7f)
+                    )
+                }
+            }
+
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DrawerPrimaryItem(
     title: String,
     onTap: () -> Unit,
     onLongPress: (() -> Unit)? = null,
 ) {
+    val haptics = LocalHapticFeedback.current
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,12 +406,15 @@ private fun DrawerPrimaryItem(
                 ),
                 shape = RoundedCornerShape(12.dp)
             )
-            .pointerInput(title) {
-                detectTapGestures(
-                    onTap = { onTap() },
-                    onLongPress = { onLongPress?.invoke() }
-                )
-            }
+            .combinedClickable(
+                onClick = { currentOnTap() },
+                onLongClick = currentOnLongPress?.let { action ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        action()
+                    }
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(
@@ -258,7 +426,7 @@ private fun DrawerPrimaryItem(
                     .size(8.dp)
                     .background(
                         color = MaterialTheme.colorScheme.secondary,
-                        shape = androidx.compose.foundation.shape.CircleShape
+                        shape = CircleShape
                     )
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -320,7 +488,7 @@ private fun DrawerTextItem(
                     .size(8.dp)
                     .background(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = androidx.compose.foundation.shape.CircleShape
+                        shape = CircleShape
                     )
             )
             Spacer(modifier = Modifier.width(12.dp))
