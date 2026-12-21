@@ -1,3 +1,4 @@
+
 package app.xodos2.ui.drawer.menu
 
 data class DrawerMenuLabels(
@@ -24,9 +25,9 @@ data class DrawerMenuOptions(
 
 data class DrawerMenuActions(
     val onDesktopClick: () -> Unit,
-    val onDesktopLongPress: () -> Unit,
+    val onDesktopLongPress: () -> Unit = {},
     val onDebianDesktopClick: () -> Unit,
-    val onDebianDesktopLongPress: () -> Unit,
+    val onDebianDesktopLongPress: () -> Unit = {},
     val onChameleonClick: () -> Unit = {},
     val onTerminalClick: () -> Unit,
     val onViewClick: () -> Unit,
@@ -45,4 +46,3 @@ data class DrawerMenuActions(
     val onScalePercentSelect: (String) -> Unit,
     val onCloseDrawerRequest: () -> Unit,
 )
-
