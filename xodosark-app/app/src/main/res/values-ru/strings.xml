@@ -48,7 +48,7 @@
     <string name="appscreen_download_wine_250mb">Скачать Wine 🍷 (≈250 МБ)</string>
     <string name="appscreen_download_xfce4_desktop_gui">Скачать графический рабочий стол XFCE4</string>
     <string name="appscreen_clean_cache_and_downloaded_packages">Очистить кэш и загруженные пакеты</string>
-    <string name="appscreen_remove_native_environment">Удалить нативное окружение</string>
+   <string name="appscreen_remove_native_environment">Переустановить нативный bootstrap</string>
     <string name="appscreen_delete">Удалить</string>
     <string name="appscreen_use_as_native_terminal">Использовать как нативный терминал?</string>
     <string name="appscreen_yes_use_as_native">Да, использовать как нативный</string>

@@ -50,7 +50,7 @@
     <string name="appscreen_download_wine_250mb">Download Wine 🍷 (≈250Mb)</string>
     <string name="appscreen_download_xfce4_desktop_gui">Download XFCE4 desktop GUI</string>
     <string name="appscreen_clean_cache_and_downloaded_packages">Clean cache and downloaded packages</string>
-    <string name="appscreen_remove_native_environment">Remove Native Environment</string>
+    <string name="appscreen_remove_native_environment">Reinstall bootstrap Native</string>
     <string name="appscreen_delete">Delete</string>
     <string name="appscreen_use_as_native_terminal">Use as native terminal?</string>
     <string name="appscreen_yes_use_as_native">Yes, use as native</string>

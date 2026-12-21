@@ -163,7 +163,7 @@
     <string name="appscreen_download_wine_250mb">下载 Wine 🍷（≈250MB）</string>
     <string name="appscreen_download_xfce4_desktop_gui">下载 XFCE4 桌面 GUI</string>
     <string name="appscreen_clean_cache_and_downloaded_packages">清理缓存和已下载的软件包</string>
-    <string name="appscreen_remove_native_environment">移除原生环境</string>
+   <string name="appscreen_remove_native_environment">重新安装原生 bootstrap</string>
     <string name="appscreen_delete">删除</string>
     <string name="appscreen_use_as_native_terminal">用作原生终端？</string>
     <string name="appscreen_yes_use_as_native">是，用作原生</string>
