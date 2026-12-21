@@ -57,8 +57,8 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">アプリのキャッシュに保存されているすべてのディストリビューション tarball（*.tar.xz）が削除されます。また、ダウンロード済みドライバーが破損している場合も削除され、再ダウンロードが必要になります。\n\n続行しますか？</string>
     <string name="appscreen_clean">削除</string>
     <string name="appscreen_remove_native_environment_2">ネイティブ環境を削除しますか？</string>
-    <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">インストール済みのネイティブ rootfs / PREFIX とすべてのネイティブパッケージが削除されます。この操作は元に戻せません。\n\nよろしいですか？</string>
-    <string name="appscreen_remove">削除</string>
+   <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">これにより bootstrap の PREFIX が再インストールされ、基本パッケージが修復されます。エラーがある場合は動作するパッケージが復元され、既にインストールされているものは削除されません。\n\nよろしいですか？</string>
+    <string name="appscreen_remove">ok</string>
     <string name="appscreen_exit">終了</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">終了してもよろしいですか？</string>
     <string name="appscreen_yes">はい</string>

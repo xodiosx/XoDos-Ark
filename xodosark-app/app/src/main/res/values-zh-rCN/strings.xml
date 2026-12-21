@@ -57,8 +57,8 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">应用中缓存的所有发行版 tarball（*.tar.xz）将被删除。已下载的驱动如果损坏也会被删除，你需要重新下载。\n\n是否继续？</string>
     <string name="appscreen_clean">清理</string>
     <string name="appscreen_remove_native_environment_2">移除原生环境？</string>
-    <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">这将删除已安装的原生 rootfs / PREFIX 以及所有原生软件包。此操作无法撤销。\n\n确定吗？</string>
-    <string name="appscreen_remove">移除</string>
+   <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">这将重新安装 bootstrap 的 PREFIX 并修复基础软件包。如果存在任何错误，此操作应能恢复可用的软件包，并且不会移除任何已安装的内容。\n\n你确定吗？</string>
+    <string name="appscreen_remove">ok</string>
     <string name="appscreen_exit">退出</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">确定要退出吗？</string>
     <string name="appscreen_yes">是</string>

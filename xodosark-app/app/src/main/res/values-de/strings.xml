@@ -57,8 +57,8 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">Alle im App-Cache gespeicherten Distributions-Tarballs (*.tar.xz) werden gelöscht. Ebenso heruntergeladene Treiber, falls sie beschädigt sind; du musst sie dann erneut herunterladen.\n\nMöchtest du fortfahren?</string>
     <string name="appscreen_clean">Bereinigen</string>
     <string name="appscreen_remove_native_environment_2">Native Umgebung entfernen?</string>
-    <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Dies löscht das installierte native Rootfs / PREFIX und alle nativen Pakete. Diese Aktion kann nicht rückgängig gemacht werden.\n\nBist du sicher?</string>
-    <string name="appscreen_remove">Entfernen</string>
+   <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Dadurch wird das PREFIX des Bootstraps neu installiert und grundlegende Pakete werden repariert. Diese Aktion sollte funktionierende Pakete wiederherstellen, falls Fehler auftreten, und nichts bereits Installiertes entfernen.\n\nSind Sie sicher?</string>
+    <string name="appscreen_remove">ok</string>
     <string name="appscreen_exit">Beenden</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">Möchtest du wirklich beenden?</string>
     <string name="appscreen_yes">Ja</string>

@@ -57,8 +57,8 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">Toutes les archives de distribution (*.tar.xz) stockées dans le cache de l’application seront supprimées. De même que les pilotes téléchargés s’ils sont corrompus ; vous devrez les retélécharger.\n\nVoulez-vous continuer ?</string>
     <string name="appscreen_clean">Nettoyer</string>
     <string name="appscreen_remove_native_environment_2">Supprimer l’environnement natif ?</string>
-    <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Cela supprimera le rootfs / PREFIX natif installé et tous les paquets natifs. Cette action est irréversible.\n\nÊtes-vous sûr ?</string>
-    <string name="appscreen_remove">Supprimer</string>
+   <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Cela réinstallera le PREFIX du bootstrap et corrigera les paquets de base. Cette action devrait restaurer les paquets fonctionnels en cas d'erreurs et ne supprimera rien de ce qui est déjà installé.\n\nÊtes-vous sûr ?</string>
+    <string name="appscreen_remove">ok</string>
     <string name="appscreen_exit">Quitter</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">Voulez-vous vraiment quitter ?</string>
     <string name="appscreen_yes">Oui</string>

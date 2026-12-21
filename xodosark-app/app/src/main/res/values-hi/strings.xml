@@ -57,8 +57,8 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">App cache mein stored sabhi distribution tarballs (*.tar.xz) delete ho jayenge. Downloaded drivers bhi agar corrupt hain to unhe dobara download karna hoga.\n\nKya aap continue karna chahte hain?</string>
     <string name="appscreen_clean">Clean</string>
     <string name="appscreen_remove_native_environment_2">Native Environment hatayein?</string>
-    <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Isse installed native rootfs / PREFIX aur sabhi native packages delete ho jayenge. Ye action undo nahi ho sakta.\n\nKya aap sure hain?</string>
-    <string name="appscreen_remove">Remove</string>
+   <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Yeh bootstrap ka PREFIX reinstall karega aur basic packages ko fix karega. Agar koi errors hain to yeh action working packages ko restore karna chahiye aur already installed kisi bhi cheez ko remove nahi karega.\n\nKya aap sure hain?</string>
+    <string name="appscreen_remove">ok</string>
     <string name="appscreen_exit">Exit</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">Kya aap sure hain ki exit karna hai?</string>
     <string name="appscreen_yes">Haan</string>
