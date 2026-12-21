@@ -57,7 +57,7 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">Все tar-архивы дистрибутивов (*.tar.xz) в кэше приложения будут удалены. Также загруженные драйверы, если они повреждены; их придётся загрузить заново.\n\nПродолжить?</string>
     <string name="appscreen_clean">Очистить</string>
     <string name="appscreen_remove_native_environment_2">Удалить нативное окружение?</string>
-   <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Это переустановит PREFIX bootstrap и исправит базовые пакеты. Это действие должно восстановить работающие пакеты при наличии ошибок и не удалит ничего уже установленного.\n\nВы уверены?</string>
+  <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">Это переустановит PREFIX bootstrap и исправит базовые пакеты. Это действие должно восстановить работающие пакеты при наличии ошибок и не удалит ничего уже установленного.\n\nВы уверены?</string>
     <string name="appscreen_remove">ok</string>
     <string name="appscreen_exit">Выход</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">Вы уверены, что хотите выйти?</string>

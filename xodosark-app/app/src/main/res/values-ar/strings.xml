@@ -57,7 +57,7 @@
     <string name="appscreen_all_distribution_tarballs_tar_xz_stored_in_the_a">سيتم حذف جميع أرشيفات التوزيعات (*.tar.xz) المخزنة في ذاكرة التخزين المؤقت للتطبيق. أيضًا برامج التشغيل التي تم تنزيلها إذا كانت تالفة، سيتعين عليك إعادة تنزيلها.\n\nهل تريد المتابعة؟</string>
     <string name="appscreen_clean">تنظيف</string>
     <string name="appscreen_remove_native_environment_2">إزالة البيئة الأصلية؟</string>
- <string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">سيؤدي هذا إلى إعادة تثبيت PREFIX الخاص بالـ bootstrap وإصلاح الحزم الأساسية. يجب أن يؤدي هذا الإجراء إلى استعادة الحزم العاملة في حال وجود أي أخطاء ولن يزيل أي شيء مثبت مسبقًا.\n\nهل أنت متأكد؟</string>
+<string name="appscreen_this_will_delete_the_installed_native_rootfs_pre">سيؤدي هذا إلى إعادة تثبيت PREFIX الخاص بالـ bootstrap وإصلاح الحزم الأساسية. يجب أن يؤدي هذا الإجراء إلى استعادة الحزم العاملة في حال وجود أي أخطاء ولن يزيل أي شيء مثبت مسبقًا.\n\nهل أنت متأكد؟</string>
     <string name="appscreen_remove">موافق</string>
     <string name="appscreen_exit">خروج</string>
     <string name="appscreen_are_you_sure_you_want_to_exit">هل أنت متأكد أنك تريد الخروج؟</string>
