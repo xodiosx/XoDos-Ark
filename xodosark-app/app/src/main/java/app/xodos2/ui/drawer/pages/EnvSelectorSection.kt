@@ -175,6 +175,7 @@ fun EnvSelectorSection(
         Text(stringResource(R.string.app_envsel_run_wine))
     }
 }
+   }
 
     if (showAddDialog) {
         AlertDialog(

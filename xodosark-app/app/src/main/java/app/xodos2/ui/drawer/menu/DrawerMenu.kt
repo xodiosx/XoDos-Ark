@@ -199,6 +199,7 @@ DrawerPrimaryItem(
     onClick = actions.onKeyboardClick,
     iconRes = R.drawable.keyboard,
 )
+ }
 
             if (extraContent != null) {
                 Spacer(Modifier.height(8.dp))
