@@ -475,12 +475,9 @@ internal fun DrawerPrimaryItem(
     }
 }
 
+
 @Composable
 internal fun DrawerTextItem(
-    title: String,
-    onClick: () -> Unit,
-    @DrawableRes iconRes: Int? = null,
-) { ... }(
     title: String,
     onClick: () -> Unit,
     @DrawableRes iconRes: Int? = null,
