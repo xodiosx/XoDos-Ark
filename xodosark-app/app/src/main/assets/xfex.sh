@@ -23,7 +23,7 @@ PREFIX=/data/user/0/app.xodos2/files/usr
 export WINE_DISABLE_KERNEL_WRITEWATCH=1 
 . $PREFIX/opt/env
 source $PREFIX/opt/env || true
-export FAKE_EVDEV_VIBRATION=1
+#export FAKE_EVDEV_VIBRATION=1
 export FAKE_EVDEV_DIR=$PREFIX/tmp/fake-input
 lbfakeinput=$PREFIX/lib/libfakeinput.so
 if [ -e $lbfakeinput ]; then

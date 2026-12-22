@@ -870,7 +870,7 @@ private fun writeNativeEnvironmentHook(context: Context) {
 lbfakeinput=${'$'}PREFIX/lib/sdl2_fakeinput.so
 if [ -e ${'$'}lbfakeinput ] && [ ${'$'}FAKEINPUT ]; then
 #unset LD_PRELOAD
-
+export CHAMELEON_EARLY_FLIP=0
 export LD_PRELOAD=${'$'}PREFIX/lib/sdl2_fakeinput.so:${'$'}LD_PRELOAD
 fi
            export NATIVE=1
