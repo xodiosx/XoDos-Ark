@@ -420,7 +420,7 @@ case "$TERMUX_APP_PACKAGE_MANAGER" in
 			se*) select_mirror; update_apt_cache; apt search "$@";;
 			un*|rem*|rm|del*) apt remove "$@";;
                         upd*) select_mirror; apt update;;
-			up|upg*) select_mirror; apt update; apt full-upgrade "$@";;
+			up|upg*) select_mirror; apt update; apt upgrade "$@";;
 			*) ERROR=true;;
 		esac;;
 	pacman)
