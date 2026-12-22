@@ -1,5 +1,6 @@
 package app.xodos2.ui.drawer.pages
 
+import android.widget.Toast
 import android.content.SharedPreferences
 import android.net.Uri
 import app.xodos2.ui.drawer.menu.DrawerTextItem
@@ -43,19 +44,17 @@ fun AdrenotoolsDrawerButton(
        DrawerTextItem(
         title = stringResource(R.string.appscreen_adrenotools),
         onClick = {
-            val bashrc = File(context.filesDir, "usr/lib/libvulkan_wrapper.so")
-            if (bashrc.isFile) {
-                showDialog = true
-            } else if (snackbarHostState != null) {
-                scope.launch {
-                    snackbarHostState.showSnackbar(
-                        message = "Please apt install vulkan-wrapper native driver first!",
-                        withDismissAction = true,
-                        duration = SnackbarDuration.Short
-                    )
-                }
-            }
-        },
+    val bashrc = File(context.filesDir, "usr/lib/libvulkan_wrapper.so")
+    if (bashrc.isFile) {
+        showDialog = true
+    } else {
+        Toast.makeText(
+            context,
+            "Please apt install vulkan-wrapper native driver first!",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+},
           iconRes = R.drawable.adrenotools
     )
 

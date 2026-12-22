@@ -63,3 +63,4 @@ if [ -n "$TERM" ]; then
 else
 	exec "$SHELL" "$@"
 fi
+cd
