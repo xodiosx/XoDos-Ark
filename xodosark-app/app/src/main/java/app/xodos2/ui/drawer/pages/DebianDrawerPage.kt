@@ -233,15 +233,7 @@ x11ScriptContent = {
     )
 },
 extraContent = {
-    MirroringDrawerSection()
-   
-            
-            DesktopLaunchersSection(
-        containerId = 2,                     
-        prefs = prefs,
-        onExecuteCommand = onExecuteCommand
-    )
-
+    
 DrawerExpandableSection(
     title = "Wine",
     iconRes = R.drawable.wine,
@@ -272,6 +264,15 @@ DrawerExpandableSection(
         // showRunWineDesktopButton defaults to false, so no Wine Desktop button here
     )
 }
+
+MirroringDrawerSection()
+   
+            
+            DesktopLaunchersSection(
+        containerId = 2,                     
+        prefs = prefs,
+        onExecuteCommand = onExecuteCommand
+    )
 
 ProotOptionsSection(
     prefs = prefs,
