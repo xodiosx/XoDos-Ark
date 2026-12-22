@@ -392,7 +392,7 @@ private fun SettingsOverlayDialog(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DrawerPrimaryItem(
+internal fun DrawerPrimaryItem(
     title: String,
     onTap: () -> Unit,
     onLongPress: (() -> Unit)? = null,
@@ -476,7 +476,11 @@ private fun DrawerPrimaryItem(
 }
 
 @Composable
-private fun DrawerTextItem(
+internal fun DrawerTextItem(
+    title: String,
+    onClick: () -> Unit,
+    @DrawableRes iconRes: Int? = null,
+) { ... }(
     title: String,
     onClick: () -> Unit,
     @DrawableRes iconRes: Int? = null,

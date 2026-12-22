@@ -1,6 +1,7 @@
 package app.xodos2.ui.drawer.pages
 
 import app.xodos2.ui.drawer.pages.*
+import app.xodos2.ui.drawer.menu.DrawerTextItem
 import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -274,20 +275,29 @@ MirroringDrawerSection()
         onExecuteCommand = onExecuteCommand
     )
 
+AdrenotoolsDrawerButton(
+    prefs = prefs,
+    onExecuteCommand = onExecuteCommand,
+    
+)
 ProotOptionsSection(
     prefs = prefs,
     containerId = 2
 )
+
 MicSelectorSection(
        drawerState = drawerState,
       onRestartRequested = onRestartRequested
    )
    
-      AdrenotoolsDrawerButton(
-    prefs = prefs,
-    onExecuteCommand = onExecuteCommand,
-    
-)
+      
+
+            Spacer(modifier = Modifier.height(12.dp))
+            CommandsSection(
+                prefs = prefs,
+                onExecuteCommand = onExecuteCommand
+            )
+           
                  DrawerExpandableSection(title = stringResource(R.string.appscreen_install_desktop), defaultExpanded = false) {
                 desktopEnvNames.forEach { name ->
                     val prefKey = "custom_install_script_${distroId}_${name.replace(" ", "_")}"
@@ -330,24 +340,15 @@ MicSelectorSection(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            CommandsSection(
-                prefs = prefs,
-                onExecuteCommand = onExecuteCommand
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.appscreen_container_manager),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        scope.launch { drawerState.close() }
-                        onContainerManagerClick()
-                    }
-                    .padding(vertical = 12.dp, horizontal = 12.dp)
-            )
+            
+         DrawerTextItem(
+    title = stringResource(R.string.appscreen_container_manager),
+    onClick = {
+        scope.launch { drawerState.close() }
+        onContainerManagerClick()
+    },
+    iconRes = R.drawable.containers
+)
             Spacer(modifier = Modifier.height(8.dp))
             DrawerFooterActions(
                 onCloseDrawer = { scope.launch { drawerState.close() } },

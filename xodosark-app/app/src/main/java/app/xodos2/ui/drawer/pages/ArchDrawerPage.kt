@@ -1,7 +1,7 @@
 package app.xodos2.ui.drawer.pages
 
-
 import app.xodos2.ui.drawer.pages.*
+import app.xodos2.ui.drawer.menu.DrawerTextItem
 import android.content.SharedPreferences
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -43,10 +43,7 @@ import androidx.compose.ui.res.stringResource
 import app.xodos2.R
 
 
-// ----------------------------------------------------------------
-// Data class for saved commands with title is now in CommandsModels.kt
-// ----------------------------------------------------------------
-
+// ---------------------------------------------------------------
 // ----------------------------------------------------------------
 // ArchDrawerPage composable
 // ----------------------------------------------------------------
@@ -335,7 +332,12 @@ DesktopLaunchersSection(
         prefs = prefs,
         onExecuteCommand = onExecuteCommand
     )
- 
+ AdrenotoolsDrawerButton(
+    prefs = prefs,
+    onExecuteCommand = onExecuteCommand,
+    
+)
+
 ProotOptionsSection(
     prefs = prefs,
     containerId = 1
@@ -346,10 +348,11 @@ MicSelectorSection(
    )
 
 
-            AdrenotoolsDrawerButton(
-    prefs = prefs,
-    onExecuteCommand = onExecuteCommand,
-    
+            
+Spacer(modifier = Modifier.height(12.dp))
+            DrawerTextItem(
+    title = stringResource(R.string.appscreen_commands),
+    onClick = { showCommandsDialog = true }
 )
             DrawerExpandableSection(title = stringResource(R.string.appscreen_install_desktop), defaultExpanded = false) {
                 desktopEnvNames.forEach { name ->
@@ -394,30 +397,18 @@ MicSelectorSection(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.appscreen_commands),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showCommandsDialog = true }
-                    .padding(vertical = 12.dp, horizontal = 12.dp)
-            )
+            
 
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.appscreen_container_manager),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        scope.launch { drawerState.close() }
-                        onContainerManagerClick()
-                    }
-                    .padding(vertical = 12.dp, horizontal = 12.dp)
-            )
+DrawerTextItem(
+    title = stringResource(R.string.appscreen_container_manager),
+    onClick = {
+        scope.launch { drawerState.close() }
+        onContainerManagerClick()
+    },
+    iconRes = R.drawable.containers
+)
+
+
             Spacer(modifier = Modifier.height(8.dp))
             DrawerFooterActions(
                 onCloseDrawer = { scope.launch { drawerState.close() } },

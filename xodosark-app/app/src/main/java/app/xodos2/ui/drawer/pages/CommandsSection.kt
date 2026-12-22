@@ -1,6 +1,7 @@
 package app.xodos2.ui.drawer.pages
 
 import android.content.SharedPreferences
+import app.xodos2.ui.drawer.menu.DrawerTextItem
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -72,15 +73,14 @@ fun CommandsSection(
         AppPrefs.saveCommands(prefs, jsonList)
     }
 
-    Text(
-        text = stringResource(R.string.appscreen_commands),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { showCommandsDialog = true }
-            .padding(vertical = 12.dp, horizontal = 12.dp)
-    )
+        Box(modifier = modifier.fillMaxWidth()) {
+        DrawerTextItem(
+    title = stringResource(R.string.appscreen_commands),
+    onClick = { showCommandsDialog = true },
+    iconRes = R.drawable.commands
+)
+    }
+
 
     if (showCommandsDialog) {
         AlertDialog(

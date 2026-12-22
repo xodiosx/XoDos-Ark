@@ -2,6 +2,7 @@ package app.xodos2.ui.drawer.pages
 
 import android.content.SharedPreferences
 import android.net.Uri
+import app.xodos2.ui.drawer.menu.DrawerTextItem
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -39,28 +40,25 @@ fun AdrenotoolsDrawerButton(
     val scope = rememberCoroutineScope()
     var showDialog by remember { mutableStateOf(false) }
 
-    Text(
-        text = stringResource(R.string.appscreen_adrenotools),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable {
-                val bashrc = File(context.filesDir, "usr/etc/bash.bashrc")
-                if (bashrc.isFile) {
-                    showDialog = true
-                } else if (snackbarHostState != null) {
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            message = "Please install extra native archive first!",
-                            withDismissAction = true,
-                            duration = SnackbarDuration.Short
-                        )
-                    }
+       DrawerTextItem(
+        title = stringResource(R.string.appscreen_adrenotools),
+        onClick = {
+            val bashrc = File(context.filesDir, "usr/lib/libvulkan_wrapper.so")
+            if (bashrc.isFile) {
+                showDialog = true
+            } else if (snackbarHostState != null) {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = "Please apt install vulkan-wrapper native driver first!",
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Short
+                    )
                 }
             }
-            .padding(vertical = 12.dp, horizontal = 12.dp)
+        },
+          iconRes = R.drawable.adrenotools
     )
+
 
     if (showDialog) {
         AdrenotoolsDialog(
