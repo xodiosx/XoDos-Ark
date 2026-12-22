@@ -236,7 +236,10 @@ x11ScriptContent = {
 adrenotoolsContent = {
     AdrenotoolsDrawerButton(
         prefs = prefs,
-        onExecuteCommand = onExecuteCommand,
+        onExecuteCommand = { cmd ->
+            scope.launch { drawerState.close() }
+            onExecuteCommand(cmd)
+        },
     )
 },
 extraContent = {

@@ -42,21 +42,22 @@ fun AdrenotoolsDrawerButton(
     var showDialog by remember { mutableStateOf(false) }
 
        DrawerTextItem(
-        title = stringResource(R.string.appscreen_adrenotools),
-        onClick = {
-    val bashrc = File(context.filesDir, "usr/lib/libvulkan_wrapper.so")
-    if (bashrc.isFile) {
-        showDialog = true
-    } else {
-        Toast.makeText(
-            context,
-            "Please apt install vulkan-wrapper native driver first!",
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-},
-          iconRes = R.drawable.adrenotools
-    )
+    title = stringResource(R.string.appscreen_adrenotools),
+    onClick = {
+        val wrapper = File(context.filesDir, "usr/lib/libvulkan_wrapper.so")
+        if (wrapper.isFile) {
+            showDialog = true
+        } else {
+            Toast.makeText(
+                context,
+                "requires wrapper driver! Installing vulkan-wrapper…",
+                Toast.LENGTH_SHORT
+            ).show()
+            onExecuteCommand("xrun apt install vulkan-wrapper -y")
+        }
+    },
+    iconRes = R.drawable.adrenotools
+)
 
 
     if (showDialog) {

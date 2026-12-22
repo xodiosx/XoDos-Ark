@@ -282,7 +282,15 @@ waylandScriptContent = {
         },
     )
 },
-x11ScriptContent = {
+adrenotoolsContent = {
+    AdrenotoolsDrawerButton(
+        prefs = prefs,
+        onExecuteCommand = { cmd ->
+            scope.launch { drawerState.close() }
+            onExecuteCommand(cmd)
+        },
+    )
+},ent = {
     DrawerScriptEditor(
         title = stringResource(R.string.appscreen_x11_startup_script),
         initialText = AppPrefs.readArchX11DesktopStartupScript(prefs),
