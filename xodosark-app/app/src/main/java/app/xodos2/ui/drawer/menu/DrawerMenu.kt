@@ -3,7 +3,8 @@ package app.xodos2.ui.drawer.menu
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
-
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -52,6 +53,8 @@ fun DrawerMenu(
     actions: DrawerMenuActions,
     modifier: Modifier = Modifier,
     showDebianDesktop: Boolean = false,
+    waylandScriptContent: (@Composable () -> Unit)? = null,
+    x11ScriptContent: (@Composable () -> Unit)? = null,
     extraContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -71,6 +74,7 @@ fun DrawerMenu(
     }
 
     var showWaylandSettingsDialog by remember { mutableStateOf(false) }
+    var showX11SettingsDialog by remember { mutableStateOf(false) }
     var showTerminalSettingsDialog by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
@@ -131,34 +135,39 @@ fun DrawerMenu(
 
             DrawerExpandableSection(title = "Display", defaultExpanded = false) {
                 DrawerPrimaryItem(
-    title = "Wayland",
-    onTap = actions.onDesktopClick,
-    onLongPress = { showWaylandSettingsDialog = true },
-    iconRes = R.drawable.wayland,
-)
+                    title = "Wayland",
+                    onTap = actions.onDesktopClick,
+                    onLongPress = { showWaylandSettingsDialog = true },
+                    iconRes = R.drawable.wayland,
+                )
 
-if (showDebianDesktop) {
-    DrawerPrimaryItem(
-        title = "X11",
-        onTap = actions.onDebianDesktopClick,
-        iconRes = R.drawable.x11,
-    )
-}
+                if (showDebianDesktop) {
+                    DrawerPrimaryItem(
+                        title = "X11",
+                        onTap = actions.onDebianDesktopClick,
+                        onLongPress = if (x11ScriptContent != null) {
+                            { showX11SettingsDialog = true }
+                        } else {
+                            null
+                        },
+                        iconRes = R.drawable.x11,
+                    )
+                }
 
-if (isChameleonAvailable) {
-    DrawerPrimaryItem(
-        title = "Chameleon",
-        onTap = actions.onChameleonClick,
-        iconRes = R.drawable.chameleon,
-    )
-}
+                if (isChameleonAvailable) {
+                    DrawerPrimaryItem(
+                        title = "Chameleon",
+                        onTap = actions.onChameleonClick,
+                        iconRes = R.drawable.chameleon,
+                    )
+                }
 
-DrawerPrimaryItem(
-    title = "Terminal",
-    onTap = actions.onTerminalClick,
-    onLongPress = { showTerminalSettingsDialog = true },
-    iconRes = R.drawable.terminal,   
-)
+                DrawerPrimaryItem(
+                    title = "Terminal",
+                    onTap = actions.onTerminalClick,
+                    onLongPress = { showTerminalSettingsDialog = true },
+                    iconRes = R.drawable.terminal,
+                )
 
                 DrawerDropdownField(
                     label = "Default Display",
@@ -174,32 +183,60 @@ DrawerPrimaryItem(
             Spacer(Modifier.height(4.dp))
 
             DrawerExpandableSection(title = "Desktop", defaultExpanded = false) {
-                DrawerDropdownField(
-                    label = "Vulkan",
-                    value = labels.desktopVulkanLabel,
-                    options = options.desktopVulkanOptions,
-                    onSelect = {
-                        actions.onDesktopVulkanSelect(it)
-                        actions.onCloseDrawerRequest()
-                    },
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.vulkan),
+                        contentDescription = "Vulkan",
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        DrawerDropdownField(
+                            label = "Vulkan",
+                            value = labels.desktopVulkanLabel,
+                            options = options.desktopVulkanOptions,
+                            onSelect = {
+                                actions.onDesktopVulkanSelect(it)
+                                actions.onCloseDrawerRequest()
+                            },
+                        )
+                    }
+                }
 
-                DrawerDropdownField(
-                    label = "OpenGL",
-                    value = labels.desktopOpenGLLabel,
-                    options = options.desktopOpenGLOptions,
-                    onSelect = {
-                        actions.onDesktopOpenGLSelect(it)
-                        actions.onCloseDrawerRequest()
-                    },
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.opengl),
+                        contentDescription = "OpenGL",
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        DrawerDropdownField(
+                            label = "OpenGL",
+                            value = labels.desktopOpenGLLabel,
+                            options = options.desktopOpenGLOptions,
+                            onSelect = {
+                                actions.onDesktopOpenGLSelect(it)
+                                actions.onCloseDrawerRequest()
+                            },
+                        )
+                    }
+                }
 
                 DrawerTextItem(
-    title = "Open Keyboard",
-    onClick = actions.onKeyboardClick,
-    iconRes = R.drawable.keyboard,
-)
- }
+                    title = "Open Keyboard",
+                    onClick = actions.onKeyboardClick,
+                    iconRes = R.drawable.keyboard,
+                )
+            }
 
             if (extraContent != null) {
                 Spacer(Modifier.height(8.dp))
@@ -244,6 +281,20 @@ DrawerPrimaryItem(
                     actions.onCloseDrawerRequest()
                 },
             )
+            if (waylandScriptContent != null) {
+                Spacer(Modifier.height(12.dp))
+                waylandScriptContent()
+            }
+        }
+    }
+
+    // Floating Window for X11 Settings
+    if (showX11SettingsDialog && x11ScriptContent != null) {
+        SettingsOverlayDialog(
+            title = "X11 Settings",
+            onDismiss = { showX11SettingsDialog = false }
+        ) {
+            x11ScriptContent()
         }
     }
 
@@ -300,6 +351,7 @@ private fun SettingsOverlayDialog(
                     shape = RoundedCornerShape(20.dp)
                 )
                 .padding(vertical = 16.dp)
+                .verticalScroll(rememberScrollState())
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

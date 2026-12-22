@@ -275,39 +275,30 @@ fun ArchDrawerPage(
             onCloseDrawerRequest = { scope.launch { drawerState.close() } },
         ),
         showDebianDesktop = true,
-        extraContent = {
-        MirroringDrawerSection()
-            ArchExtraContent(
-                prefs = prefs,
-                waylandScriptEditorOpen = waylandScriptEditorOpen,
-                onWaylandScriptEditorOpenChange = onWaylandScriptEditorOpenChange,
-                hasArchRootfs = true
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            DrawerExpandableSection(title = stringResource(R.string.appscreen_x11_scripts), defaultExpanded = false) {
-                if (archX11ScriptEditorOpen) {
-                    DrawerScriptEditor(
-                        title = stringResource(R.string.appscreen_x11_startup_script),
-                        initialText = AppPrefs.readArchX11DesktopStartupScript(prefs),
-                        onSave = {
-                            AppPrefs.writeArchX11DesktopStartupScript(prefs, it)
-                            onArchX11ScriptEditorOpenChange(false)
-                        },
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.appscreen_edit_x11_startup_script),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onArchX11ScriptEditorOpenChange(true) }
-                            .padding(vertical = 12.dp, horizontal = 12.dp)
-                    )
-                }
-            }
-
-
+waylandScriptContent = {
+    DrawerScriptEditor(
+        title = stringResource(R.string.appscreen_wayland_desktop_startup_script),
+        initialText = prefs.getString("desktop_startup_script", "") ?: "",
+        onSave = {
+            prefs.edit().putString("desktop_startup_script", it).apply()
+            onWaylandScriptEditorOpenChange(false)
+        },
+    )
+},
+x11ScriptContent = {
+    DrawerScriptEditor(
+        title = stringResource(R.string.appscreen_x11_startup_script),
+        initialText = AppPrefs.readArchX11DesktopStartupScript(prefs),
+        onSave = {
+            AppPrefs.writeArchX11DesktopStartupScript(prefs, it)
+            onArchX11ScriptEditorOpenChange(false)
+        },
+    )
+},
+extraContent = {
+    MirroringDrawerSection()
+  
+            
 DesktopLaunchersSection(
         containerId = 1,                     // or 2 for Debian, 3 for Wine
         prefs = prefs,
@@ -648,33 +639,3 @@ MicSelectorSection(
     }
 }
 
-@Composable
-private fun ArchExtraContent(
-    prefs: SharedPreferences,
-    waylandScriptEditorOpen: Boolean,
-    onWaylandScriptEditorOpenChange: (Boolean) -> Unit,
-    hasArchRootfs: Boolean
-) {
-    DrawerExpandableSection(title = stringResource(R.string.appscreen_wayland_scripts), defaultExpanded = false) {
-        if (waylandScriptEditorOpen) {
-            DrawerScriptEditor(
-                title = stringResource(R.string.appscreen_wayland_desktop_startup_script),
-                initialText = prefs.getString("desktop_startup_script", "") ?: "",
-                onSave = {
-                    prefs.edit().putString("desktop_startup_script", it).apply()
-                    onWaylandScriptEditorOpenChange(false)
-                },
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.appscreen_edit_wayland_startup_script),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onWaylandScriptEditorOpenChange(true) }
-                    .padding(vertical = 12.dp, horizontal = 12.dp),
-            )
-        }
-    }
-}

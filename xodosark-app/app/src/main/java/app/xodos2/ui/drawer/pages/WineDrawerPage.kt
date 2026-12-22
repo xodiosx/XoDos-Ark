@@ -211,37 +211,30 @@ fun WineDrawerPage(
             onCloseDrawerRequest = { scope.launch { drawerState.close() } },
         ),
         showDebianDesktop = true,
-        extraContent = {
-        MirroringDrawerSection()
-            WineExtraContent(
-                prefs = prefs,
-                waylandScriptEditorOpen = waylandScriptEditorOpen,
-                onWaylandScriptEditorOpenChange = onWaylandScriptEditorOpenChange,
-                hasWineRootfs = true
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            DrawerExpandableSection(title = stringResource(R.string.appscreen_x11_scripts), defaultExpanded = false) {
-                if (wineX11ScriptEditorOpen) {
-                    DrawerScriptEditor(
-                        title = stringResource(R.string.appscreen_x11_startup_script),
-                        initialText = AppPrefs.readWineDesktopStartupScript(prefs),
-                        onSave = {
-                            AppPrefs.writeWineDesktopStartupScript(prefs, it)
-                            onWineX11ScriptEditorOpenChange(false)
-                        },
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.appscreen_edit_x11_startup_script),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onWineX11ScriptEditorOpenChange(true) }
-                            .padding(vertical = 12.dp, horizontal = 12.dp)
-                    )
-                }
-            }
+waylandScriptContent = {
+    DrawerScriptEditor(
+        title = stringResource(R.string.appscreen_wayland_desktop_startup_script),
+        initialText = prefs.getString("wdesktop_startup_script", "") ?: "",
+        onSave = {
+            prefs.edit().putString("wdesktop_startup_script", it).apply()
+            onWaylandScriptEditorOpenChange(false)
+        },
+    )
+},
+x11ScriptContent = {
+    DrawerScriptEditor(
+        title = stringResource(R.string.appscreen_x11_startup_script),
+        initialText = AppPrefs.readWineDesktopStartupScript(prefs),
+        onSave = {
+            AppPrefs.writeWineDesktopStartupScript(prefs, it)
+            onWineX11ScriptEditorOpenChange(false)
+        },
+    )
+},
+extraContent = {
+    MirroringDrawerSection()
+   
+    
 DesktopLaunchersSection(
         containerId = 3,                    
         prefs = prefs,
@@ -411,33 +404,3 @@ AdrenotoolsDrawerButton(
     }
 }
 
-@Composable
-private fun WineExtraContent(
-    prefs: SharedPreferences,
-    waylandScriptEditorOpen: Boolean,
-    onWaylandScriptEditorOpenChange: (Boolean) -> Unit,
-    hasWineRootfs: Boolean
-) {
-    DrawerExpandableSection(title = stringResource(R.string.appscreen_wayland_scripts), defaultExpanded = false) {
-        if (waylandScriptEditorOpen) {
-            DrawerScriptEditor(
-                title = stringResource(R.string.appscreen_wayland_desktop_startup_script),
-                initialText = prefs.getString("wdesktop_startup_script", "") ?: "",
-                onSave = {
-                    prefs.edit().putString("wdesktop_startup_script", it).apply()
-                    onWaylandScriptEditorOpenChange(false)
-                },
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.appscreen_edit_wayland_startup_script),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onWaylandScriptEditorOpenChange(true) }
-                    .padding(vertical = 12.dp, horizontal = 12.dp),
-            )
-        }
-    }
-}

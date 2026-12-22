@@ -212,38 +212,29 @@ fun DebianDrawerPage(
             onCloseDrawerRequest = { scope.launch { drawerState.close() } },
         ),
         showDebianDesktop = true,
-        extraContent = {
-           MirroringDrawerSection()
-            DebianExtraContent(
-                prefs = prefs,
-                waylandScriptEditorOpen = waylandScriptEditorOpen,
-                onWaylandScriptEditorOpenChange = onWaylandScriptEditorOpenChange,
-                hasDebianRootfs = true
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            // X11 Scripts expandable
-            DrawerExpandableSection(title = stringResource(R.string.appscreen_x11_scripts), defaultExpanded = false) {
-                if (debianX11ScriptEditorOpen) {
-                    DrawerScriptEditor(
-                        title = stringResource(R.string.appscreen_x11_startup_script),
-                        initialText = AppPrefs.readDebianDesktopStartupScript(prefs),
-                        onSave = {
-                            AppPrefs.writeDebianDesktopStartupScript(prefs, it)
-                            onDebianX11ScriptEditorOpenChange(false)
-                        },
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.appscreen_edit_x11_startup_script),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onDebianX11ScriptEditorOpenChange(true) }
-                            .padding(vertical = 12.dp, horizontal = 12.dp)
-                    )
-                }
-            }
+waylandScriptContent = {
+    DrawerScriptEditor(
+        title = stringResource(R.string.appscreen_wayland_desktop_startup_script),
+        initialText = prefs.getString("ddesktop_startup_script", "") ?: "",
+        onSave = {
+            prefs.edit().putString("ddesktop_startup_script", it).apply()
+            onWaylandScriptEditorOpenChange(false)
+        },
+    )
+},
+x11ScriptContent = {
+    DrawerScriptEditor(
+        title = stringResource(R.string.appscreen_x11_startup_script),
+        initialText = AppPrefs.readDebianDesktopStartupScript(prefs),
+        onSave = {
+            AppPrefs.writeDebianDesktopStartupScript(prefs, it)
+            onDebianX11ScriptEditorOpenChange(false)
+        },
+    )
+},
+extraContent = {
+    MirroringDrawerSection()
+   
             
             DesktopLaunchersSection(
         containerId = 2,                     
@@ -414,33 +405,3 @@ MicSelectorSection(
     }
 }
 
-@Composable
-private fun DebianExtraContent(
-    prefs: SharedPreferences,
-    waylandScriptEditorOpen: Boolean,
-    onWaylandScriptEditorOpenChange: (Boolean) -> Unit,
-    hasDebianRootfs: Boolean
-) {
-    DrawerExpandableSection(title = stringResource(R.string.appscreen_wayland_scripts), defaultExpanded = false) {
-        if (waylandScriptEditorOpen) {
-            DrawerScriptEditor(
-                title = stringResource(R.string.appscreen_wayland_desktop_startup_script),
-                initialText = prefs.getString("ddesktop_startup_script", "") ?: "",
-                onSave = {
-                    prefs.edit().putString("ddesktop_startup_script", it).apply()
-                    onWaylandScriptEditorOpenChange(false)
-                },
-            )
-        } else {
-            Text(
-                text = stringResource(R.string.appscreen_edit_wayland_startup_script),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onWaylandScriptEditorOpenChange(true) }
-                    .padding(vertical = 12.dp, horizontal = 12.dp),
-            )
-        }
-    }
-}
