@@ -292,6 +292,12 @@ x11ScriptContent = {
         },
     )
 },
+adrenotoolsContent = {
+    AdrenotoolsDrawerButton(
+        prefs = prefs,
+        onExecuteCommand = onExecuteCommand,
+    )
+},
 extraContent = {
     
    DrawerExpandableSection(
@@ -332,11 +338,7 @@ DesktopLaunchersSection(
         prefs = prefs,
         onExecuteCommand = onExecuteCommand
     )
- AdrenotoolsDrawerButton(
-    prefs = prefs,
-    onExecuteCommand = onExecuteCommand,
-    
-)
+ 
 
 ProotOptionsSection(
     prefs = prefs,

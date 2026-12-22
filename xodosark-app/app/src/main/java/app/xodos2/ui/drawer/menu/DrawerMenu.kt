@@ -53,9 +53,10 @@ fun DrawerMenu(
     actions: DrawerMenuActions,
     modifier: Modifier = Modifier,
     showDebianDesktop: Boolean = false,
-    waylandScriptContent: (@Composable () -> Unit)? = null,
-    x11ScriptContent: (@Composable () -> Unit)? = null,
-    extraContent: (@Composable () -> Unit)? = null,
+   waylandScriptContent: (@Composable () -> Unit)? = null,
+   x11ScriptContent: (@Composable () -> Unit)? = null,
+   adrenotoolsContent: (@Composable () -> Unit)? = null,
+   extraContent: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val isChameleonAvailable = remember {
@@ -230,6 +231,10 @@ fun DrawerMenu(
                         )
                     }
                 }
+
+        if (adrenotoolsContent != null) {
+    adrenotoolsContent()
+          }
 
                 DrawerTextItem(
                     title = "Open Keyboard",

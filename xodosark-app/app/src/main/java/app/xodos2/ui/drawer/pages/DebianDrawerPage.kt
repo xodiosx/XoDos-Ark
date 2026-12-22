@@ -233,6 +233,12 @@ x11ScriptContent = {
         },
     )
 },
+adrenotoolsContent = {
+    AdrenotoolsDrawerButton(
+        prefs = prefs,
+        onExecuteCommand = onExecuteCommand,
+    )
+},
 extraContent = {
     
 DrawerExpandableSection(
@@ -275,11 +281,7 @@ MirroringDrawerSection()
         onExecuteCommand = onExecuteCommand
     )
 
-AdrenotoolsDrawerButton(
-    prefs = prefs,
-    onExecuteCommand = onExecuteCommand,
-    
-)
+
 ProotOptionsSection(
     prefs = prefs,
     containerId = 2
