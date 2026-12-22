@@ -54,7 +54,7 @@ private val WINE_NATIVE_DEPENDENCIES = listOf(
     "libxcursor", "libxinerama", "libxcomposite", "libxdamage",
     "libxft", "libxmu", "libxt", "libxtst", "libxss", "libxv",
     "libxkbcommon", "libxshmfence", "xorg-xrandr", "mesa", "libdrm",
-    "fontconfig", "freetype", "glib", "zlib",
+    "fontconfig", "freetype", "glib", "zlib", "mangohud",
     "7zip", "zstd", "gnutls",
     "openssl", "openal-soft", "gstreamer", "virglrenderer-venus",
     "angle-android", "pulseaudio", "libsndfile", "alsa-lib", "libevdev",
