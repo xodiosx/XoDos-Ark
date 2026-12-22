@@ -282,15 +282,7 @@ waylandScriptContent = {
         },
     )
 },
-adrenotoolsContent = {
-    AdrenotoolsDrawerButton(
-        prefs = prefs,
-        onExecuteCommand = { cmd ->
-            scope.launch { drawerState.close() }
-            onExecuteCommand(cmd)
-        },
-    )
-},ent = {
+x11ScriptContent = {
     DrawerScriptEditor(
         title = stringResource(R.string.appscreen_x11_startup_script),
         initialText = AppPrefs.readArchX11DesktopStartupScript(prefs),
@@ -303,7 +295,10 @@ adrenotoolsContent = {
 adrenotoolsContent = {
     AdrenotoolsDrawerButton(
         prefs = prefs,
-        onExecuteCommand = onExecuteCommand,
+        onExecuteCommand = { cmd ->
+            scope.launch { drawerState.close() }
+            onExecuteCommand(cmd)
+        },
     )
 },
 extraContent = {
