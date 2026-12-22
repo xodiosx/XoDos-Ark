@@ -887,18 +887,19 @@ private fun setRepeatClickListener(view: TextView, onClick: () -> Unit) {
         }
     }
     view.setOnTouchListener { v, event ->
-        when (event.action) {
-            MotionEvent.ACTION_DOWN -> {
-                isHolding = true; v.isPressed = true; onClick()
-                handler.postDelayed(runnable, initialDelay); true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                isHolding = false; v.isPressed = false
-                handler.removeCallbacks(runnable); true
-            }
-            else -> false
+    when (event.action) {
+        MotionEvent.ACTION_DOWN -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)  
+            isHolding = true; v.isPressed = true; onClick()
+            handler.postDelayed(runnable, initialDelay); true
         }
+        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            isHolding = false; v.isPressed = false
+            handler.removeCallbacks(runnable); true
+        }
+        else -> false
     }
+}
     view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(v: View) {}
         override fun onViewDetachedFromWindow(v: View) {
@@ -992,24 +993,32 @@ private fun rebuildExtraKeys(
         } else createDefaultStateList()
 
         return TextView(context).apply {
-            text = label
-            setTextColor(textColor)
-            background = drawable
-            textSize = scaledTextSize
-            includeFontPadding = false
-            isAllCaps = false
-            isClickable = !isTransparent
-            isFocusable = false
-            if (isTransparent) visibility = View.INVISIBLE
-            layoutParams = LinearLayout.LayoutParams(
-                if (isFixed) ViewGroup.LayoutParams.WRAP_CONTENT else 0,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                if (isFixed) 0f else 1f
-            ).apply { setMargins(2.dpToPx(context), 0, 2.dpToPx(context), 0) }
-            if (isFixed) setPadding(8.dpToPx(context), 4.dpToPx(context), 8.dpToPx(context), 4.dpToPx(context))
-            else setPadding(0, 4.dpToPx(context), 0, 4.dpToPx(context))
-            gravity = Gravity.CENTER
+    text = label
+    setTextColor(textColor)
+    background = drawable
+    textSize = scaledTextSize
+    includeFontPadding = false
+    isAllCaps = false
+    isClickable = !isTransparent
+    isFocusable = false
+    if (isTransparent) visibility = View.INVISIBLE
+    layoutParams = LinearLayout.LayoutParams(
+        if (isFixed) ViewGroup.LayoutParams.WRAP_CONTENT else 0,
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        if (isFixed) 0f else 1f
+    ).apply { setMargins(2.dpToPx(context), 0, 2.dpToPx(context), 0) }
+    if (isFixed) setPadding(8.dpToPx(context), 4.dpToPx(context), 8.dpToPx(context), 4.dpToPx(context))
+    else setPadding(0, 4.dpToPx(context), 0, 4.dpToPx(context))
+    gravity = Gravity.CENTER
+
+    // ── haptic on press ──
+    setOnTouchListener { v, e ->
+        if (e.action == MotionEvent.ACTION_DOWN) {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
         }
+        false
+    }
+}
     }
 
     fun toggleKeyboard() {
