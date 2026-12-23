@@ -241,8 +241,8 @@ echo "⏳${C} installing Wine bionic to system please wait,loading check x11 dis
 	unset WINEESYNC
 	unset WINEESYNC_TERMUX
 	unset BOX64_DYNAREC_CALLRET
-	if [ -d $PREFIX/opt/hangover-wine/lib/wine/aarch64-windows ]; then
-		cp -a $PREFIX/opt/hangover-wine/lib/wine/aarch64-windows/* $PREFIX/opt/winece/arm64-v8a/lib/wine/aarch64-windows/ &>/dev/null
+	if [ -d $PREFIX/opt/hangover-wine2/lib/wine/aarch64-windows ]; then
+		cp -a $PREFIX/opt/hangover-wine2/lib/wine/aarch64-windows/* $PREFIX/opt/winece/arm64-v8a/lib/wine/aarch64-windows/ &>/dev/null
 	fi
 	#unset $DISPLAY
 	taskset -c $PRIMARY_CORES \
