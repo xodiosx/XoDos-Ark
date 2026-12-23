@@ -374,7 +374,7 @@ fun AppScreenOverlaysAndDialogs(state: AppScreenDialogState): Boolean {
                     assets!!.forEach { asset ->
                         WineDownloadOption(
                             title = asset.name,
-                            hint = asset.downloadUrl.substringAfterLast('/'),
+                            hint = asset.size,
                            onClick = {
     val n = asset.name.lowercase()
     val isWine = n.contains("wine") ||

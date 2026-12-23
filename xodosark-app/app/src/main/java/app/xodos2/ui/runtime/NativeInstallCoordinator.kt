@@ -258,14 +258,19 @@ suspend fun fetchGithubReleaseAssets(url: String): List<GithubReleaseAsset> =
                 ?: return@withContext emptyList()
 
             val out = mutableListOf<GithubReleaseAsset>()
-            for (i in 0 until assetsArray.length()) {
-                val a = assetsArray.getJSONObject(i)
-                val name = a.optString("name", "")
-                val url  = a.optString("browser_download_url", "")
-                if (name.isNotEmpty() && url.isNotEmpty()) {
-                    out.add(GithubReleaseAsset(name = name, downloadUrl = url, size = "?"))
-                }
-            }
+for (i in 0 until assetsArray.length()) {
+    val a = assetsArray.getJSONObject(i)
+    val name = a.optString("name", "")
+    val url  = a.optString("browser_download_url", "")
+    val sizeBytes = a.optLong("size", 0L)
+    if (name.isNotEmpty() && url.isNotEmpty()) {
+        out.add(GithubReleaseAsset(
+            name = name,
+            downloadUrl = url,
+            size = if (sizeBytes > 0L) formatBytes(sizeBytes) else "?"
+        ))
+    }
+}
             out
         } catch (e: Exception) {
             Log.e("GithubRelease", "fetch failed: ${e.message}")
