@@ -378,12 +378,12 @@ fun AppScreenOverlaysAndDialogs(state: AppScreenDialogState): Boolean {
                            onClick = {
     val n = asset.name.lowercase()
     val isWine = n.contains("wine") ||
-                     n.contains("xfex-bio") ||
-                     n.contains("xfex-ntsync")
+                 n.contains("xfex-bio") ||
+                 n.contains("xfex-ntsync")
     state.onDownloadAndInstallWine(
         asset.downloadUrl,
         asset.name,
-        isWineComponents = !isWine
+        !isWine
     )
 }
                         )
