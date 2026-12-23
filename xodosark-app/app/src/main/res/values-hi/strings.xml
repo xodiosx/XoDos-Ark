@@ -250,7 +250,7 @@
 <string name="appscreen_wine_custom_url_invalid">Invalid URL — .tar.xz, .tar.gz, .7z ya .zip par khatam hona chahiye</string>
 <string name="appscreen_wine_custom_download">Component download karein</string>
 
-<string name="appscreen_wine_custom_pick_file">Device se chunein</string>
+<string name="appscreen_wine_custom_pick_file">Device se chunein d3d</string>
 <string name="app_envsel_title">Environment Variables</string>
 <string name="app_envsel_custom_header">Custom Variables (env2)</string>
 <string name="app_envsel_no_custom">Abhi koi custom variable nahi hai.</string>

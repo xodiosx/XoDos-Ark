@@ -249,7 +249,7 @@
 <string name="appscreen_wine_custom_url_hint">Fichiers pris en charge URL .tar.xz .7z</string>
 <string name="appscreen_wine_custom_url_invalid">URL invalide — doit se terminer par .tar.xz, .tar.gz, .7z ou .zip</string>
 <string name="appscreen_wine_custom_download">Télécharger le composant</string>
-<string name="appscreen_wine_custom_pick_file">Sélectionner depuis l\'appareil</string>
+<string name="appscreen_wine_custom_pick_file">Sélectionner d3d depuis l\'appareil</string>
 <string name="app_envsel_title">Variables d\'environnement</string>
 <string name="app_envsel_custom_header">Variables personnalisées (env2)</string>
 <string name="app_envsel_no_custom">Aucune variable personnalisée pour l\'instant.</string>

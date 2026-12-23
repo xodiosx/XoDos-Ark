@@ -248,7 +248,7 @@
 <string name="appscreen_wine_custom_url_hint">الملفات المدعومة URL .tar.xz .7z</string>
 <string name="appscreen_wine_custom_url_invalid">URL غير صالح — يجب أن ينتهي بـ .tar.xz أو .tar.gz أو .7z أو .zip</string>
 <string name="appscreen_wine_custom_download">تنزيل المكوّن</string>
-<string name="appscreen_wine_custom_pick_file">اختيار من الجهاز</string>
+<string name="appscreen_wine_custom_pick_file">اختيار d3d من الجهاز</string>
 <string name="app_envsel_title">متغيرات البيئة</string>
 <string name="app_envsel_custom_header">متغيرات مخصصة (env2)</string>
 <string name="app_envsel_no_custom">لا توجد متغيرات مخصصة بعد.</string>
