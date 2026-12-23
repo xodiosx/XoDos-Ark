@@ -375,13 +375,17 @@ fun AppScreenOverlaysAndDialogs(state: AppScreenDialogState): Boolean {
                         WineDownloadOption(
                             title = asset.name,
                             hint = asset.downloadUrl.substringAfterLast('/'),
-                            onClick = {
-                                state.onDownloadAndInstallWine(
-                                    asset.downloadUrl,
-                                    asset.name,
-                                    false
-                                )
-                            }
+                           onClick = {
+    val n = asset.name.lowercase()
+    val isWine = n.contains("wine") ||
+                     n.contains("xfex-bio") ||
+                     n.contains("xfex-ntsync")
+    state.onDownloadAndInstallWine(
+        asset.downloadUrl,
+        asset.name,
+        isWineComponents = !isWine
+    )
+}
                         )
                         Spacer(Modifier.height(8.dp))
                     }
