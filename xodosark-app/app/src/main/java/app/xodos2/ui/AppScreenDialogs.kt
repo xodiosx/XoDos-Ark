@@ -43,6 +43,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class AppScreenDialogState(
     val hasContainer1: Boolean,
@@ -326,57 +335,85 @@ fun AppScreenOverlaysAndDialogs(state: AppScreenDialogState): Boolean {
                 )
             },
             text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    if (!busy) {
+    val ctx = LocalContext.current
+    var assets by remember { mutableStateOf<List<NativeInstallCoordinator.GithubReleaseAsset>?>(null) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(state.showWineMoreComponentsDialog) {
+        if (state.showWineMoreComponentsDialog && assets == null) {
+            try {
+                assets = withContext(Dispatchers.IO) {
+                    NativeInstallCoordinator.fetchGithubReleaseAssets(
+                        "https://github.com/xodiosx/XoDos-Ark/releases/tag/vwine10.6"
+                    )
+                }
+            } catch (e: Exception) {
+                loadError = e.message ?: "Failed to load components"
+                assets = emptyList()
+            }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (!busy) {
+            when {
+                assets == null -> {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = Color(0xFFC3B6F9))
+                    }
+                }
+                loadError != null -> {
+                    Text(
+                        text = loadError ?: "",
+                        color = Color(0xFFFF6B6B),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                assets!!.isEmpty() -> {
+                    Text(
+                        text = "No components found for this release.",
+                        color = Color.White.copy(alpha = 0.7f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                else -> {
+                    assets!!.forEach { asset ->
                         WineDownloadOption(
-                            title = stringResource(
-                                R.string.appscreen_numbered_option,
-                                3,
-                                stringResource(R.string.appscreen_wine_more_bionic_file)
-                            ),
-                            hint = stringResource(R.string.appscreen_wine_more_bionic_hint),
+                            title = asset.name,
+                            hint = asset.downloadUrl.substringAfterLast('/'),
                             onClick = {
                                 state.onDownloadAndInstallWine(
-                                    "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-bio.tar.xz",
-                                    "xfex-bio.tar.xz",
+                                    asset.downloadUrl,
+                                    asset.name,
                                     false
                                 )
                             }
                         )
                         Spacer(Modifier.height(8.dp))
-                        WineDownloadOption(
-                            title = stringResource(
-                                R.string.appscreen_numbered_option,
-                                4,
-                                stringResource(R.string.appscreen_wine_more_ntsync_file)
-                            ),
-                            hint = stringResource(R.string.appscreen_wine_more_ntsync_hint),
-                            onClick = {
-                                state.onDownloadAndInstallWine(
-                                    "https://github.com/xodiosx/XoDos-Ark/releases/download/vwine10.6/xfex-ntsync.tar.xz",
-                                    "xfex-ntsync.tar.xz",
-                                    false
-                                )
-                            }
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
-                        Spacer(Modifier.height(12.dp))
-                        GlassButton(
-                            onClick = state.onPickWineComponent,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            FitText(
-                                text = stringResource(R.string.appscreen_wine_custom_pick_file),
-                                color = Color(0xFFC3B6F9),
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxFontSize = 14.sp,
-                                minFontSize = 9.sp,
-                            )
-                        }
-                    } else {
-                        Column(
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
+            Spacer(Modifier.height(12.dp))
+                GlassButton(
+        onClick = state.onPickWineComponent,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        FitText(
+            text = stringResource(R.string.appscreen_wine_custom_pick_file),
+            color = Color(0xFFC3B6F9),
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.bodyMedium,
+            maxFontSize = 14.sp,
+            minFontSize = 9.sp,
+        )
+    }
+} else {
+    Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
