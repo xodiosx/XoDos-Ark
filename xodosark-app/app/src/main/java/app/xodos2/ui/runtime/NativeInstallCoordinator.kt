@@ -254,19 +254,19 @@ suspend fun fetchGithubReleaseAssets(url: String): List<GithubReleaseAsset> =
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             conn.disconnect()
 
-            // Assets array: each entry has "name" then "browser_download_url".
-            // The lazy match between the two fields keeps it inside one object.
-            val assetRegex = Regex(
-                """"name"\s*:\s*"([^"]+)"[^}]*?"browser_download_url"\s*:\s*"([^"]+)"""",
-                RegexOption.DOT_MATCHES_ALL
-            )
-            assetRegex.findAll(body).map { m ->
-                GithubReleaseAsset(
-                    name = m.groupValues[1],
-                    downloadUrl = m.groupValues[2],
-                    size = "?"   // HEAD per-file is slow; skip
-                )
-            }.toList()
+            val assetsArray = org.json.JSONObject(body).optJSONArray("assets")
+                ?: return@withContext emptyList()
+
+            val out = mutableListOf<GithubReleaseAsset>()
+            for (i in 0 until assetsArray.length()) {
+                val a = assetsArray.getJSONObject(i)
+                val name = a.optString("name", "")
+                val url  = a.optString("browser_download_url", "")
+                if (name.isNotEmpty() && url.isNotEmpty()) {
+                    out.add(GithubReleaseAsset(name = name, downloadUrl = url, size = "?"))
+                }
+            }
+            out
         } catch (e: Exception) {
             Log.e("GithubRelease", "fetch failed: ${e.message}")
             emptyList()
