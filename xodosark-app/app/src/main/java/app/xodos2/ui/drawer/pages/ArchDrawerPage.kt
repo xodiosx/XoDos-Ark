@@ -355,9 +355,10 @@ MicSelectorSection(
 
             
 Spacer(modifier = Modifier.height(12.dp))
-            DrawerTextItem(
+DrawerTextItem(
     title = stringResource(R.string.appscreen_commands),
-    onClick = { showCommandsDialog = true }
+    onClick = { showCommandsDialog = true },
+    iconRes = R.drawable.commands
 )
             DrawerExpandableSection(title = stringResource(R.string.appscreen_install_desktop), defaultExpanded = false) {
                 desktopEnvNames.forEach { name ->
