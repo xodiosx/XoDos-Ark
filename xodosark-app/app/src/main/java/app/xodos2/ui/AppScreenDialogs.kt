@@ -43,6 +43,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 data class AppScreenDialogState(
     val hasContainer1: Boolean,
@@ -371,25 +373,32 @@ fun AppScreenOverlaysAndDialogs(state: AppScreenDialogState): Boolean {
                     )
                 }
                 else -> {
-                    assets!!.forEach { asset ->
-                        WineDownloadOption(
-                            title = asset.name,
-                            hint = asset.size,
-                           onClick = {
-    val n = asset.name.lowercase()
-    val isWine = n.contains("wine") ||
-                 n.contains("xfex-bio") ||
-                 n.contains("xfex-ntsync")
-    state.onDownloadAndInstallWine(
-        asset.downloadUrl,
-        asset.name,
-        !isWine
-    )
-}
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 320.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        assets!!.forEach { asset ->
+            WineDownloadOption(
+                title = asset.name,
+                hint = asset.size,
+                onClick = {
+                    val n = asset.name.lowercase()
+                    val isWine = n.contains("wine") ||
+                                 n.contains("xfex-bio") ||
+                                 n.contains("xfex-ntsync")
+                    state.onDownloadAndInstallWine(
+                        asset.downloadUrl,
+                        asset.name,
+                        !isWine
+                    )
                 }
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
             }
             Spacer(Modifier.height(16.dp))
             HorizontalDivider(color = Color.White.copy(alpha = 0.1f), thickness = 1.dp)
