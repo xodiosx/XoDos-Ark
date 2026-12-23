@@ -869,7 +869,15 @@ private fun writeNativeEnvironmentHook(context: Context) {
     fi
 }
 
-   
+   MANGO_LIB="/data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud.so"
+MANGO_MOCK="/data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud_mock.so"
+
+if [ -f "$MANGO_LIB" ] && [ -f "$MANGO_MOCK" ] && command -v patchelf >/dev/null 2>&1; then
+    if ! patchelf --print-needed "$MANGO_LIB" 2>/dev/null | grep -Fq "$MANGO_MOCK"; then
+        patchelf --add-needed "$MANGO_MOCK" "$MANGO_LIB"
+    fi
+fi
+
     export FAKE_EVDEV_DIR=${'$'}PREFIX/tmp/fake-input
    . ${'$'}PREFIX/opt/drv
 lbfakeinput=${'$'}PREFIX/lib/sdl2_fakeinput.so

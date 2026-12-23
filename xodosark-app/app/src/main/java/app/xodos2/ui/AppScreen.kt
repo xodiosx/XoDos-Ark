@@ -55,7 +55,7 @@ private val WINE_NATIVE_DEPENDENCIES = listOf(
     "libxft", "libxmu", "libxt", "libxtst", "libxss", "libxv",
     "libxkbcommon", "libxshmfence", "xorg-xrandr", "mesa", "libdrm",
     "fontconfig", "freetype", "glib", "zlib", "mangohud",
-    "7zip", "zstd", "gnutls",
+    "7zip", "zstd", "gnutls", "patchelf",
     "openssl", "openal-soft", "gstreamer", "virglrenderer-venus",
     "angle-android", "pulseaudio", "libsndfile", "alsa-lib", "libevdev",
     "mesa-vulkan-icd-freedreno", "vulkan-loader-generic", "sdl2", "libntsync-android",

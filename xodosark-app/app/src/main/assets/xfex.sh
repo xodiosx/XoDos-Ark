@@ -15,7 +15,7 @@ Y=$'\e[1;33m'
 R=$'\e[1;31m'
 BOLD=$'\e[1m'
 
-LOG_PATH=/sdcard/XoDos-fex_log
+export LOG_PATH=/sdcard/XoDos-fex_log
 STARTUP_COMPATIBILITY_MODE=1
 HOME=/data/data/app.xodos2/files/home
 TMPDIR=/data/data/app.xodos2/files/usr/tmp
@@ -36,6 +36,9 @@ for file in "$WINE_BIN"/*; do
     [ -f "$file" ] && [ -x "$file" ] || continue
     ln -sf "$file" "$PREFIX/bin/$(basename "$file")"
 done
+
+## fix mangohud ##
+[ -f /data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud.so ] && [ -f /data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud_mock.so ] && ! patchelf --print-needed /data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud.so 2>/dev/null | grep -Fq "libMangoHud_mock.so" && patchelf --add-needed /data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud_mock.so /data/data/app.xodos2/files/usr/lib/mangohud/libMangoHud.so
 
 #pkill -f wine
 pkill -f ib.exe
