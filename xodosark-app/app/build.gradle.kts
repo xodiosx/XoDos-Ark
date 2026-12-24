@@ -108,7 +108,7 @@ lint {
     }
     
     androidResources {
-        noCompress += ["tar.xz"]
+        noCompress.add("tar.xz")
     }
     
 }
