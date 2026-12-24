@@ -893,7 +893,7 @@ fun AppScreen(
         return
     }
     if (bootstrapInProgress) { InstallScreen(progress = bootstrapProgress.first, message = bootstrapProgress.second); return }
-    if (!initialized) { Box(modifier = Modifier.fillMaxSize().background(Color.Black)); return }
+    if (!initialized && bootstrapError == null) { Box(modifier = Modifier.fillMaxSize().background(Color.Black)); return }
     if (deleteInProgress || removingNativeEnvInProgress) {
         Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF07040E)) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

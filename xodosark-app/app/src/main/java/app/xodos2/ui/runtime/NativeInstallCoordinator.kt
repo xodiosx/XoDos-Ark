@@ -2084,32 +2084,45 @@ suspend fun extractBootstrapFromAssets(
     val tmpArchive = File(cacheDir, "bootstrap_auto.tar.xz")
 
     try {
-        context.assets.open("bootstrap.tar.xz").use { input ->
-            tmpArchive.outputStream().use { output -> input.copyTo(output) }
+        // Read the real archive size from the APK without copying yet.
+        val archiveBytes = context.assets.openFd("bootstrap.tar.xz").use { it.length }
+        if (archiveBytes <= 0L) throw Exception("Bootstrap archive is empty")
+
+        val archiveMb = archiveBytes / (1024.0 * 1024.0)
+        val requiredMb = when {
+            archiveMb < 50.0  -> 350L    // small bootstrap-only build
+            archiveMb > 700.0 -> 5120L   // full build with Wine + desktop
+            else              -> 1024L   // mid-size
         }
-        
-        val archiveBytes = tmpArchive.length()
-if (archiveBytes <= 0L) throw Exception("Bootstrap archive is empty")
+        val dataFree = dataDir.usableSpace
+        val requiredBytes = requiredMb * 1024L * 1024L
+        if (dataFree < requiredBytes) {
+            throw Exception(
+                "Not enough free storage. Archive: %.1f MB — requires %d MB free, %d MB available.".format(
+                    archiveMb,
+                    requiredMb,
+                    dataFree / (1024L * 1024L)
+                )
+            )
+        }
 
-val archiveMb = archiveBytes / (1024.0 * 1024.0)
-val requiredMb = when {
-    archiveMb < 50.0  -> 300L    // small bootstrap-only build
-    archiveMb > 700.0 -> 4520L   // full build with Wine + desktop (≈5 GB)
-    else              -> 512L   // mid-size build — 500 MB free
-}
-val dataFree = dataDir.usableSpace
-val requiredBytes = requiredMb * 1024L * 1024L
+        // ── Copy phase: 0% → 50% ─────────────────────────────
+        onProgress(0, "Copying bootstrap… 0%")
+        var copied = 0L
+        context.assets.open("bootstrap.tar.xz").use { input ->
+            tmpArchive.outputStream().use { output ->
+                val buf = ByteArray(256 * 1024)
+                var read: Int
+                while (input.read(buf).also { read = it } != -1) {
+                    output.write(buf, 0, read)
+                    copied += read
+                    val pct = (copied * 50 / archiveBytes).toInt().coerceIn(0, 50)
+                    onProgress(pct, "Copying bootstrap… $pct%")
+                }
+            }
+        }
 
-if (dataFree < requiredBytes) {
-    throw Exception(
-        "Not enough free storage. Archive: %.1f MB — requires %d MB free, %d MB available.".format(
-            archiveMb,
-            requiredMb,
-            dataFree / (1024L * 1024L)
-        )
-    )
-}
-
+        // ── Extraction phase: 50% → 100% ─────────────────────
         val xzBinary  = File(usrDir, "bin/xz").absolutePath
         val pvBinary  = File(usrDir, "bin/pv").absolutePath
         val tarBinary = File(usrDir, "bin/tar").absolutePath
@@ -2127,28 +2140,45 @@ if (dataFree < requiredBytes) {
             "TMPDIR"          to cacheDir.absolutePath
         )
 
-        val totalSize = 80L * 1024 * 1024
+        // Estimate uncompressed size for pv (falls back to 3× compressed).
+        val totalSize = try {
+            val out = ProcessBuilder(
+                "/system/bin/sh", "-c",
+                "$xzBinary --robot --list ${tmpArchive.absolutePath}"
+            ).redirectErrorStream(true).start()
+                .inputStream.bufferedReader().use { it.readText() }
+            out.lineSequence()
+                .map { it.split('\t') }
+                .firstOrNull { it.firstOrNull() == "stream" }
+                ?.let { it.lastOrNull()?.toLongOrNull() }
+                ?: (archiveBytes * 3L)
+        } catch (_: Exception) {
+            archiveBytes * 3L
+        }
 
         val shellCmd = "rm -rf ${dataDir.absolutePath}/usr/share/X11/xkb && " +
                 "$xzBinary -dc ${tmpArchive.absolutePath} | " +
                 "$pvBinary -n -s $totalSize | " +
                 "$tarBinary -xf - -C ${dataDir.absolutePath}"
 
-        val cmd = arrayOf("/system/bin/sh", "-c", shellCmd)
-
-        val process = ProcessBuilder(*cmd)
+        val process = ProcessBuilder("/system/bin/sh", "-c", shellCmd)
             .directory(cacheDir)
             .apply { environment().putAll(env) }
             .redirectErrorStream(false)
             .start()
 
-        val stderrLines = mutableListOf<String>()
+        val stderrLines = ArrayDeque<String>()
+        val MAX_LINES = 500
         process.errorStream.bufferedReader().use { reader ->
             var line = reader.readLine()
             while (line != null) {
+                if (stderrLines.size >= MAX_LINES) stderrLines.removeFirst()
                 stderrLines.add(line)
                 line.toIntOrNull()?.let { pct ->
-                    if (pct in 0..100) onProgress(pct, "Installing bootstrap… $pct%")
+                    if (pct in 0..100) {
+                        val mapped = 50 + pct / 2   // 50 → 100
+                        onProgress(mapped, "Extracting bootstrap… $pct%")
+                    }
                 }
                 line = reader.readLine()
             }
