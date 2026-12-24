@@ -2084,29 +2084,27 @@ suspend fun extractBootstrapFromAssets(
     val tmpArchive = File(cacheDir, "bootstrap_auto.tar.xz")
 
     try {
-        // Read the real archive size from the APK without copying yet.
+        // Real size, without copying — works now that noCompress is set.
         val archiveBytes = context.assets.openFd("bootstrap.tar.xz").use { it.length }
         if (archiveBytes <= 0L) throw Exception("Bootstrap archive is empty")
 
         val archiveMb = archiveBytes / (1024.0 * 1024.0)
         val requiredMb = when {
-            archiveMb < 50.0  -> 350L    // small bootstrap-only build
-            archiveMb > 700.0 -> 5120L   // full build with Wine + desktop
-            else              -> 1024L   // mid-size
+            archiveMb < 50.0  -> 350L
+            archiveMb > 700.0 -> 5120L
+            else              -> 1024L
         }
         val dataFree = dataDir.usableSpace
         val requiredBytes = requiredMb * 1024L * 1024L
         if (dataFree < requiredBytes) {
             throw Exception(
                 "Not enough free storage. Archive: %.1f MB — requires %d MB free, %d MB available.".format(
-                    archiveMb,
-                    requiredMb,
-                    dataFree / (1024L * 1024L)
+                    archiveMb, requiredMb, dataFree / (1024L * 1024L)
                 )
             )
         }
 
-        // ── Copy phase: 0% → 50% ─────────────────────────────
+        // Copy phase: 0% → 50%
         onProgress(0, "Copying bootstrap… 0%")
         var copied = 0L
         context.assets.open("bootstrap.tar.xz").use { input ->
@@ -2122,7 +2120,7 @@ suspend fun extractBootstrapFromAssets(
             }
         }
 
-        // ── Extraction phase: 50% → 100% ─────────────────────
+        // Extraction phase: 50% → 100%
         val xzBinary  = File(usrDir, "bin/xz").absolutePath
         val pvBinary  = File(usrDir, "bin/pv").absolutePath
         val tarBinary = File(usrDir, "bin/tar").absolutePath
@@ -2140,7 +2138,6 @@ suspend fun extractBootstrapFromAssets(
             "TMPDIR"          to cacheDir.absolutePath
         )
 
-        // Estimate uncompressed size for pv (falls back to 3× compressed).
         val totalSize = try {
             val out = ProcessBuilder(
                 "/system/bin/sh", "-c",
@@ -2176,7 +2173,7 @@ suspend fun extractBootstrapFromAssets(
                 stderrLines.add(line)
                 line.toIntOrNull()?.let { pct ->
                     if (pct in 0..100) {
-                        val mapped = 50 + pct / 2   // 50 → 100
+                        val mapped = 50 + pct / 2
                         onProgress(mapped, "Extracting bootstrap… $pct%")
                     }
                 }

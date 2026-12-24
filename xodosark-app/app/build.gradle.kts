@@ -106,6 +106,11 @@ lint {
             version = "3.22.1"
         }
     }
+    
+    androidResources {
+        noCompress += ["tar.xz"]
+    }
+    
 }
 
 private data class PrefGen(
