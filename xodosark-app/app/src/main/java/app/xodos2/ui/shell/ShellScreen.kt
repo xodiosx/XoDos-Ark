@@ -269,9 +269,8 @@ fun ShellScreen(
         )
     }
 
-    val defaultTextSizeSp = 11f
+    val defaultTextSizePx = 11f
     
-
     var currentTextSize by remember { mutableIntStateOf(defaultTextSizePx) }
     val saveHandler = remember { Handler(Looper.getMainLooper()) }
     val saveRunnable = remember {
