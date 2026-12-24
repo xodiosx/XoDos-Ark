@@ -269,9 +269,7 @@ fun ShellScreen(
         )
     }
 
-    val defaultTextSizePx = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_SP, 11f, context.resources.displayMetrics
-    ).toInt().coerceAtLeast(1)
+    vval defaultTextSizeSp = 11f
 
     var currentTextSize by remember { mutableIntStateOf(defaultTextSizePx) }
     val saveHandler = remember { Handler(Looper.getMainLooper()) }
