@@ -780,10 +780,15 @@ public void sendWindowChangeExternal(int width, int height, int framerate, Strin
         // in what is left visible, and only what still does not fit there is left to be scrolled.
         int visibleH = Math.max(0, availableH - obscuredBottom);
         int left = availableLeft + (availableW - drawW) / 2;
-        boolean bottomAligned = prefs != null && "bottom".equals(prefs.displayPosition.get());
-        int top = bottomAligned
-                ? availableTop + availableH - drawH
-                : availableTop;
+        String displayPosition = prefs != null ? prefs.displayPosition.get() : "middle";
+        int top;
+        if ("bottom".equals(displayPosition)) {
+            top = availableTop + availableH - drawH;
+        } else if ("middle".equals(displayPosition)) {
+            top = availableTop + (availableH - drawH) / 2;
+        } else {
+            top = availableTop;
+        }
 
         viewport.set(left, top, left + drawW, top + drawH);
         int hiddenBottom = Math.max(0, viewport.bottom - (availableTop + visibleH));

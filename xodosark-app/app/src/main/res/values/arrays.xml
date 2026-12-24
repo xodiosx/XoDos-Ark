@@ -330,10 +330,12 @@
 
     <string-array name="displayPositionEntries">
         <item>Top centered</item>
+        <item>Middle centered</item>
         <item>Bottom centered</item>
     </string-array>
     <string-array name="displayPositionValues">
         <item>top</item>
+        <item>middle</item>
         <item>bottom</item>
     </string-array>
 </resources>
