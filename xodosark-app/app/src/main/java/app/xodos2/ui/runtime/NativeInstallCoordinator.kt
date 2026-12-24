@@ -1123,11 +1123,11 @@ private const val PROOT_OPTIONS_DIR = "proot_options"
 data class ProotOptions(
     val username: String = "root",
     val hostname: String = "localhost",
-    val sharedHome: Boolean = true,       // matches proot-distro --termux-home default
+    val sharedHome: Boolean = true,      
     val sharedTmp: Boolean = true,        // always forced
     val kernelRelease: String = "",
     val isolated: Boolean = false,
-    val minimal: Boolean = false,
+    val minimal: Boolean = true,
     val noSysvipc: Boolean = false,
     val noLink2symlink: Boolean = false,
     val changeId: String = "",
@@ -1191,7 +1191,7 @@ fun loadProotOptions(context: Context, containerId: Int): ProotOptions {
             sharedTmp = true,
             kernelRelease = f("kernel_release") ?: "",
             isolated = b("isolated"),
-            minimal = b("minimal"),
+            minimal = b("minimal", true),  
             noSysvipc = b("no_sysvipc"),
             noLink2symlink = b("no_link2symlink"),
             changeId = f("change_id") ?: "",

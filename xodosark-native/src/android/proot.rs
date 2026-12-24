@@ -85,7 +85,7 @@ impl Default for ProotOptions {
             shared_tmp: true,
             kernel_release: String::new(),
             isolated: false,
-            minimal: false,
+            minimal: true,          // CHANGED: minimal by default
             no_sysvipc: false,
             no_link2symlink: false,
             change_id: String::new(),
@@ -165,7 +165,7 @@ fn load_proot_options_for(rootfs: &Path) -> ProotOptions {
     let Some(cid) = container_id_from_rootfs(rootfs) else { return opts };
     let file = proot_options_dir(&ctx.data_dir).join(format!("container_{}.json", cid));
     let Ok(content) = fs::read_to_string(&file) else {
-        log::info!("proot: no options for c{} — defaults (shared_home=true)", cid);
+        log::info!("proot: no options for c{} — defaults (shared_home=true, minimal=true)", cid);
         return opts;
     };
 
@@ -190,7 +190,7 @@ fn load_proot_options_for(rootfs: &Path) -> ProotOptions {
         .unwrap_or(false);
     opts.minimal = read_json_field(&content, "minimal")
         .map(|v| v == "true")
-        .unwrap_or(false);
+        .unwrap_or(true);       // CHANGED: default true
     opts.no_sysvipc = read_json_field(&content, "no_sysvipc")
         .map(|v| v == "true")
         .unwrap_or(false);
@@ -360,11 +360,6 @@ fn ensure_user_in_rootfs(rootfs: &Path, username: &str) -> Result<(u32, u32)> {
 // Hostname override — dynamic, marker-block replacement
 // ==========================================================================
 
-/// The block we install into every startup file. It is dynamic: it reads
-/// /etc/hostname at source time and again inside _xodos2_fix_ps1, which
-/// PROMPT_COMMAND invokes before every prompt. So a change to /etc/hostname
-/// (which Kotlin writes on every drawer save) propagates to the very next
-/// prompt, with no restart.
 const HOSTNAME_BLOCK: &str = r#"
 
 # XoDos-Ark hostname override — dynamic, reads /etc/hostname at every prompt
@@ -397,10 +392,6 @@ export PS1
 fi
 "#;
 
-/// Removes any existing >>> xodos2-hostname >>> … <<< xodos2-hostname <<<
-/// block from content. Old-style blocks from previous versions (marker line
-/// # XoDos-Ark hostname override without the >>>/<<< wrappers) are also
-/// stripped, using a bounded heuristic (max 40 lines after the marker).
 fn strip_hostname_block(content: &str) -> String {
     let mut out = String::with_capacity(content.len());
     let mut skip_until_end_marker = false;
@@ -418,7 +409,6 @@ fn strip_hostname_block(content: &str) -> String {
         if skip_until_end_marker {
             continue;
         }
-        // Old-style block from previous builds
         if t == "# XoDos-Ark hostname override" {
             skip_old_remaining = 40;
             continue;
@@ -459,8 +449,6 @@ fn strip_hostname_block(content: &str) -> String {
     out
 }
 
-/// Rewrites path so it contains new_block wrapped in our markers,
-/// preserving any other content.
 fn install_hostname_block(path: &Path, new_block: &str) {
     let existing = fs::read_to_string(path).unwrap_or_default();
     let mut cleaned = strip_hostname_block(&existing);
@@ -486,22 +474,18 @@ fn inject_hostname_profile(
     effective_user: &str,
     host_home: Option<&Path>,
 ) {
-    // 1. profile.d — the most reliable hook for bash -l
     let profile_d = rootfs.join("etc/profile.d");
     let _ = fs::create_dir_all(&profile_d);
     let script = profile_d.join("zz-xodos2-hostname.sh");
     let _ = fs::write(&script, format!("#!/bin/sh\n{}\n", HOSTNAME_BLOCK));
     let _ = fs::set_permissions(&script, PermissionsExt::from_mode(0o755));
 
-    // 2. /etc/bash.bashrc — interactive non-login shells (Debian/Ubuntu)
     install_hostname_block(&rootfs.join("etc/bash.bashrc"), HOSTNAME_BLOCK);
 
-    // 3. ~/.bashrc for root (container-side)
     let root_home = rootfs.join("root");
     let _ = fs::create_dir_all(&root_home);
     install_hostname_block(&root_home.join(".bashrc"), HOSTNAME_BLOCK);
 
-    // 4. ~/.bashrc for the target user (container-side) + .profile fallback
     if effective_user != "root" && !effective_user.is_empty() {
         let user_home = rootfs.join(format!("home/{}", effective_user));
         let _ = fs::create_dir_all(&user_home);
@@ -512,8 +496,6 @@ fn inject_hostname_profile(
         }
     }
 
-    // 5. Host home — only when shared_home is on, because the bind shadows
-    //    the container-side home at runtime.
     if let Some(hh) = host_home {
         let _ = fs::create_dir_all(hh);
         install_hostname_block(&hh.join(".bashrc"), HOSTNAME_BLOCK);
@@ -642,7 +624,6 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
     let bash = format!("{}/bin/bash", prefix_str);
     let sh = format!("{}/bin/sh", prefix_str);
 
-    // Direct execve works on all Android versions when targetSdkVersion == 26.
     let use_linker = needs_linker_trampoline();
 
     let (shell_path, use_linker) = if Path::new(&bash).exists() {
@@ -658,8 +639,10 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
         argv.push(CString::new(linker).unwrap());
     }
     argv.push(CString::new(shell_path.as_str()).unwrap());
-    argv.push(CString::new("-l").unwrap());
+    // CHANGED: fallback native shell is interactive only, no -l, and --norc
+    // so ~/.bashrc (and the boot sound) is not sourced on every empty-container tab.
     argv.push(CString::new("-i").unwrap());
+    argv.push(CString::new("--norc").unwrap());
 
     // Build LD_PRELOAD safely without clobbering existing preloads
     let mut preloads: Vec<String> = std::env::var("LD_PRELOAD")
@@ -704,7 +687,6 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
         env.push(CString::new(format!("LD_PRELOAD={}", preloads.join(":"))).unwrap());
     }
 
-    // Preserve active session variables if already set in parent process
     let has_wayland = std::env::var("WAYLAND_DISPLAY")
         .map(|v| !v.is_empty())
         .unwrap_or(false);
@@ -753,6 +735,9 @@ fn build_proot_args(
     let ctx = get_application_context()?;
     let (proot, loader) = proot_and_loader_paths()?;
     let termux_detected = has_termux_inside_container(rootfs);
+    // CHANGED: minimal is effective only for non-Termux distros.
+    // Termux containers need the full bind set, so force minimal off there.
+    let minimal = opts.minimal && !termux_detected;
     let cid = container_id_from_rootfs(rootfs).unwrap_or(0);
     let effective_user = if opts.username.trim().is_empty() || opts.username.trim() == "root" {
         "root".to_string()
@@ -801,7 +786,10 @@ fn build_proot_args(
     argv.push(CString::new("--bind=/dev").unwrap());
     argv.push(CString::new("--bind=/proc").unwrap());
     argv.push(CString::new("--bind=/sys").unwrap());
-    if !opts.minimal && !opts.isolated {
+    // CHANGED: minimum bind — /data always available, even in minimal mode.
+    argv.push(CString::new("--bind=/data:/data").unwrap());
+
+    if !minimal && !opts.isolated {
         argv.push(CString::new("--bind=/system").unwrap());
         argv.push(CString::new("--bind=/apex").unwrap());
         argv.push(CString::new("--bind=/storage").unwrap());
@@ -866,7 +854,7 @@ fn build_proot_args(
     }
 
     // Wayland/X11/VirGL/Pulse
-    if !opts.minimal {
+    if !minimal {
         let wayland_rt = ctx.data_dir.join("usr/tmp");
         let _ = fs::create_dir_all(&wayland_rt);
         let _ = fs::set_permissions(&wayland_rt, PermissionsExt::from_mode(0o700));
@@ -910,7 +898,7 @@ fn build_proot_args(
     argv.push(CString::new(format!("--bind={}:/tmp", host_tmp.display()))?);
 
     // SD card
-    if !opts.isolated && !opts.minimal {
+    if !opts.isolated && !minimal {
         if let Some(ref sd) = ctx.external_storage_path {
             if sd.exists() {
                 for guest in ["/android", "/root/android", "/sdcard", "/root/sdcard"] {
@@ -932,7 +920,7 @@ fn build_proot_args(
     }
 
     // Fake proc + SELinux
-    if !opts.minimal {
+    if !minimal {
         for b in fake_proc_bindings(&sysdata_dir)? {
             argv.push(b);
         }
@@ -943,7 +931,7 @@ fn build_proot_args(
     }
 
     // Extra Android dirs
-    if !opts.isolated && !opts.minimal {
+    if !opts.isolated && !minimal {
         for p in [
             "/vendor",
             "/odm",
@@ -997,7 +985,7 @@ fn build_proot_args(
     };
     argv.push(CString::new(format!("--cwd={}", cwd))?);
 
-    // Shell
+    // Shell (proot shell keeps -l -i — this is the real container env)
     if is_busybox {
         argv.push(CString::new(shell_binary).unwrap());
         argv.push(CString::new("sh").unwrap());
