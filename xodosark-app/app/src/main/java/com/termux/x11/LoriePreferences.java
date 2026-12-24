@@ -377,6 +377,9 @@ public class LoriePreferences extends AppCompatActivity implements PreferenceFra
             boolean displayStretchEnabled = "exact".contentEquals(prefs().displayResolutionMode.get()) || "custom".contentEquals(prefs().displayResolutionMode.get());
             setEnabled("displayStretch", displayStretchEnabled);
             setEnabled("adjustResolution", displayStretchEnabled);
+            boolean stretchOrAdjustActive = displayStretchEnabled
+                    && (prefs().displayStretch.get() || prefs().adjustResolution.get());
+            setEnabled("displayPosition", !stretchOrAdjustActive);
 
             setEnabled("scaleTouchpad", "1".equals(prefs().touchMode.get()) && !"native".equals(prefs().displayResolutionMode.get()));
             setEnabled("showMouseHelper", "1".equals(prefs().touchMode.get()));
