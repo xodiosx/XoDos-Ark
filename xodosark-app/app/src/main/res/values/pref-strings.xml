@@ -34,6 +34,7 @@
 <string name="lorie_pref_displayResolutionExact">Exact resolution</string>
 <string name="lorie_pref_displayResolutionCustom">Custom resolution</string>
 <string name="lorie_pref_displayStretch">Stretch display</string>
+    <string name="lorie_pref_displayPosition">Display position</string>
 <string name="lorie_pref_adjustResolution">Adjust resolution</string>
 <string name="lorie_pref_fullscreen">Fullscreen</string>
 <string name="lorie_pref_hideCutout">Hide display cutout</string>

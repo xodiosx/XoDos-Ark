@@ -328,4 +328,12 @@
         <item>3</item>
     </string-array>
 
+    <string-array name="displayPositionEntries">
+        <item>Top centered</item>
+        <item>Bottom centered</item>
+    </string-array>
+    <string-array name="displayPositionValues">
+        <item>top</item>
+        <item>bottom</item>
+    </string-array>
 </resources>
