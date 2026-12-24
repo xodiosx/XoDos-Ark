@@ -2138,6 +2138,7 @@ suspend fun extractBootstrapFromAssets(
         if (exit != 0) throw Exception("tar exited $exit: ${stderrLines.joinToString("\n")}")
 
         File(usrDir, "bin").listFiles()?.forEach { it.setExecutable(true, false) }
+        writeNativeAptRepos(context)
 
         onProgress(100, "Bootstrap installed")
         true
