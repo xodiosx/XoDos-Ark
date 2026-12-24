@@ -24,7 +24,6 @@ use std::path::{Path, PathBuf};
 // Android API level helper (for linker trampoline decision)
 // ==========================================================================
 
-/// Returns the Android SDK level.
 #[allow(dead_code)]
 fn android_api_level() -> i32 {
     use std::ffi::CStr;
@@ -46,10 +45,6 @@ fn android_api_level() -> i32 {
     }
 }
 
-/// XoDos Ark targets SDK 26 (targetSdkVersion = 26), where Android allows
-/// direct `execve()` from writable app data directories on all Android
-/// versions. Skipping `/system/bin/linker64` preserves native Bionic
-/// linker namespace initialization for `libtermux-platform-ns.so`.
 #[allow(dead_code)]
 fn needs_linker_trampoline() -> bool {
     false
@@ -190,7 +185,7 @@ fn load_proot_options_for(rootfs: &Path) -> ProotOptions {
         .unwrap_or(false);
     opts.minimal = read_json_field(&content, "minimal")
         .map(|v| v == "true")
-        .unwrap_or(true);       // CHANGED: default true
+        .unwrap_or(true);
     opts.no_sysvipc = read_json_field(&content, "no_sysvipc")
         .map(|v| v == "true")
         .unwrap_or(false);
@@ -276,6 +271,14 @@ fn has_termux_inside_container(rootfs: &Path) -> bool {
     rootfs.join("data/data/com.termux/files/usr/bin").is_dir()
 }
 
+/// A container is "active" if it has been installed (has a `.rootfs_type`
+/// marker written by `writeContainerEnvironment()`).
+/// Empty containers (never installed) are treated as fallback: bare
+/// interactive shell with `--norc`, so `~/.bashrc` is not sourced.
+fn is_active_container(rootfs: &Path) -> bool {
+    rootfs.join(".rootfs_type").exists()
+}
+
 fn current_uid_gid() -> (u32, u32) {
     unsafe { (nix::libc::getuid(), nix::libc::getgid()) }
 }
@@ -292,9 +295,6 @@ fn write_guest_profile_fragment(data_dir: &Path) -> PathBuf {
     path
 }
 
-/// Per-container fake hostname path. Kotlin (saveProotOptions) also writes
-/// to this same file so a running shell picks up the change on its next
-/// prompt, without spawning a new session.
 fn fake_hostname_path(data_dir: &Path, cid: i32) -> PathBuf {
     let dir = proot_options_dir(data_dir);
     let _ = fs::create_dir_all(&dir);
@@ -608,7 +608,20 @@ pub(super) fn find_shell_in_rootfs(rootfs: &Path) -> Option<(&'static str, bool)
     }
 }
 
-fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
+/// Build argv/env for a native (host) shell.
+///
+/// * `active_container == true`:
+///     The container has been installed (`.rootfs_type` exists) but is not
+///     proot-compatible. Run a normal login+interactive shell: `-l -i`,
+///     so `.bashrc` / `.profile` are sourced.
+/// * `active_container == false`:
+///     Empty container fallback. Run `--norc -i` — bare interactive shell,
+///     skips `.bashrc` (prevents boot-sound replay and noisy startup).
+///
+/// NOTE: bash requires **GNU long options before short options**:
+///   `bash --norc -i`  ✅
+///   `bash -i --norc`  ❌  (`bash: --: invalid option`)
+fn build_native_args(active_container: bool) -> Result<(Vec<CString>, Vec<CString>)> {
     let ctx = get_application_context()?;
     let prefix_str = ctx.data_dir.join("usr").to_string_lossy().into_owned();
     let home_dir = format!("{}/home", ctx.data_dir.display());
@@ -639,10 +652,17 @@ fn build_native_args() -> Result<(Vec<CString>, Vec<CString>)> {
         argv.push(CString::new(linker).unwrap());
     }
     argv.push(CString::new(shell_path.as_str()).unwrap());
-    // CHANGED: fallback native shell is interactive only, no -l, and --norc
-    // so ~/.bashrc (and the boot sound) is not sourced on every empty-container tab.
-    argv.push(CString::new("-i").unwrap());
-    argv.push(CString::new("--norc").unwrap());
+
+    if active_container {
+        // Active container (native mode): proper login + interactive shell
+        argv.push(CString::new("-l").unwrap());
+        argv.push(CString::new("-i").unwrap());
+    } else {
+        // Empty-container fallback: no rc files, bare interactive shell.
+        // GNU long option MUST come before short options.
+        argv.push(CString::new("--norc").unwrap());
+        argv.push(CString::new("-i").unwrap());
+    }
 
     // Build LD_PRELOAD safely without clobbering existing preloads
     let mut preloads: Vec<String> = std::env::var("LD_PRELOAD")
@@ -735,7 +755,7 @@ fn build_proot_args(
     let ctx = get_application_context()?;
     let (proot, loader) = proot_and_loader_paths()?;
     let termux_detected = has_termux_inside_container(rootfs);
-    // CHANGED: minimal is effective only for non-Termux distros.
+    // Minimal is effective only for non-Termux distros.
     // Termux containers need the full bind set, so force minimal off there.
     let minimal = opts.minimal && !termux_detected;
     let cid = container_id_from_rootfs(rootfs).unwrap_or(0);
@@ -786,7 +806,7 @@ fn build_proot_args(
     argv.push(CString::new("--bind=/dev").unwrap());
     argv.push(CString::new("--bind=/proc").unwrap());
     argv.push(CString::new("--bind=/sys").unwrap());
-    // CHANGED: minimum bind — /data always available, even in minimal mode.
+    // Minimum bind: /data always available, even in minimal mode.
     argv.push(CString::new("--bind=/data:/data").unwrap());
 
     if !minimal && !opts.isolated {
@@ -816,7 +836,6 @@ fn build_proot_args(
         fake_hn.display()
     ))?);
 
-    // Install dynamic hostname snippet everywhere the shell might source
     inject_hostname_profile(rootfs, &effective_user, host_home_path.as_deref());
 
     // Home bind — ONLY when shared_home=true
@@ -985,7 +1004,7 @@ fn build_proot_args(
     };
     argv.push(CString::new(format!("--cwd={}", cwd))?);
 
-    // Shell (proot shell keeps -l -i — this is the real container env)
+    // Shell (proot shell: always -l -i)
     if is_busybox {
         argv.push(CString::new(shell_binary).unwrap());
         argv.push(CString::new("sh").unwrap());
@@ -1057,7 +1076,11 @@ pub(super) fn build_exec_args(
             return build_proot_args(rootfs, shell, busybox, opts);
         }
     }
-    build_native_args()
+    // Not proot-compatible: distinguish active container vs empty fallback.
+    //   active  (has .rootfs_type)  -> -l -i  (normal shell, sources ~/.bashrc)
+    //   empty   (no .rootfs_type)   -> --norc -i (bare shell, no rc)
+    let active = is_active_container(rootfs);
+    build_native_args(active)
 }
 
 pub struct ChildProcess {
@@ -1126,7 +1149,8 @@ pub fn fork_pty_native_shell(
     rows: u16,
     cols: u16,
 ) -> Result<(ChildProcess, File, Box<dyn Write + Send>, RawFd)> {
-    let (argv, env) = build_native_args()?;
+    // Pure native shell — treat as active (proper environment).
+    let (argv, env) = build_native_args(true)?;
     fork_pty_with_argv(argv, env, rows, cols)
 }
 
