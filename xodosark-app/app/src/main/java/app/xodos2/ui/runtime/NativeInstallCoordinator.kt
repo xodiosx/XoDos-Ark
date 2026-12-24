@@ -2087,6 +2087,28 @@ suspend fun extractBootstrapFromAssets(
         context.assets.open("bootstrap.tar.xz").use { input ->
             tmpArchive.outputStream().use { output -> input.copyTo(output) }
         }
+        
+        val archiveBytes = tmpArchive.length()
+if (archiveBytes <= 0L) throw Exception("Bootstrap archive is empty")
+
+val archiveMb = archiveBytes / (1024.0 * 1024.0)
+val requiredMb = when {
+    archiveMb < 50.0  -> 300L    // small bootstrap-only build
+    archiveMb > 700.0 -> 4520L   // full build with Wine + desktop (≈5 GB)
+    else              -> 512L   // mid-size build — 500 MB free
+}
+val dataFree = dataDir.usableSpace
+val requiredBytes = requiredMb * 1024L * 1024L
+
+if (dataFree < requiredBytes) {
+    throw Exception(
+        "Not enough free storage. Archive: %.1f MB — requires %d MB free, %d MB available.".format(
+            archiveMb,
+            requiredMb,
+            dataFree / (1024L * 1024L)
+        )
+    )
+}
 
         val xzBinary  = File(usrDir, "bin/xz").absolutePath
         val pvBinary  = File(usrDir, "bin/pv").absolutePath
