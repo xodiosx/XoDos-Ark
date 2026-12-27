@@ -57,6 +57,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
+    <queries>
+        <package android:name="io.github.harryl0l.chameleon" />
+        <package android:name="app.chameleon" />
+    </queries>
+    
+    
+
     <application
         android:name=".xodos2Application"
         android:allowBackup="true"
@@ -171,7 +178,7 @@ android:name="android.content.action.DOCUMENTS_PROVIDER"/>
             </intent-filter>
         </activity>
 
-<!-- ================= CHAMELEON ================= -->
+<!-- ================= CHAMELEON =================
 
 <activity
     android:name="app.chameleon.PresenterActivity"
@@ -191,7 +198,7 @@ android:name="android.content.action.DOCUMENTS_PROVIDER"/>
         android:name="android.accessibilityservice"
         android:resource="@xml/key_service" />
 </service>
-  
+   -->
               <!-- ================= RECEIVER ================= -->
 <receiver
     android:name="com.termux.x11.LorieApp$Receiver"

@@ -40,8 +40,8 @@ import app.xodos2.ui.setup.InstallScreen
 import app.xodos2.wayland.input.InputRouteState
 import com.termux.x11.EmbeddedX11Controller
 import com.termux.x11.X11ServerService
-import app.chameleon.*
-import app.chameleon.PresenterActivity
+//import app.chameleon.*
+//import app.chameleon.PresenterActivity
 import kotlinx.coroutines.*
 import java.io.File
 
@@ -636,7 +636,7 @@ fun AppScreen(
     // Launch the Chameleon PresenterActivity — it provides the SurfaceView
     // and connects to the Broker (via BrokerLink) to receive frames.
      try {
-     val intent = Intent(context, app.chameleon.PresenterActivity::class.java)
+     val intent = Intent(context, com.termux.x11.MainActivity::class.java)
      context.startActivity(intent)
  } catch (e: Exception) {
 
